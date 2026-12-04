@@ -29,6 +29,7 @@
 import { mFont } from "@/components/menu/chrome";
 import type { OrderLoyalty } from "@/lib/data";
 import { Icon } from "@/lib/icons";
+import { L } from "@/lib/menuLang";
 
 export function LoyaltyProgress({ loyalty, en }: { loyalty: OrderLoyalty; en: boolean }) {
   const goal = Math.max(1, loyalty.goal);
@@ -47,10 +48,10 @@ export function LoyaltyProgress({ loyalty, en }: { loyalty: OrderLoyalty; en: bo
       aria-label={
         done
           ? en
-            ? "Your loyalty card is complete"
+            ? L("Your loyalty card is complete")
             : "بطاقة ولائك مكتملة"
           : en
-            ? `${stamps} of ${goal} stamps`
+            ? L("{n} of {goal} stamps", { n: stamps, goal })
             : `${stamps} من ${goal} أختام`
       }
     >
@@ -62,8 +63,8 @@ export function LoyaltyProgress({ loyalty, en }: { loyalty: OrderLoyalty; en: bo
             </span>
           )}
           {done
-            ? en ? "Your card is full!" : "بطاقتك اكتملت!"
-            : en ? "You earned a stamp" : "ربحت ختماً بهذا الطلب"}
+            ? en ? L("Your card is full!") : "بطاقتك اكتملت!"
+            : en ? L("You earned a stamp") : "ربحت ختماً بهذا الطلب"}
         </p>
         {!done && (
           <p className="shrink-0 text-[11px] tabular-nums" style={{ color: "var(--m-muted, var(--c-dim))" }}>
@@ -104,7 +105,7 @@ export function LoyaltyProgress({ loyalty, en }: { loyalty: OrderLoyalty; en: bo
               ? <>Ask the staff for your reward: <b style={{ color: "var(--m-text, var(--c-ink))" }}>{reward}</b></>
               : <>اطلب مكافأتك عند الاستلام: <b style={{ color: "var(--m-text, var(--c-ink))" }}>{reward}</b></>
             : en
-              ? "Ask the staff for your reward."
+              ? L("Ask the staff for your reward.")
               : "اطلب مكافأتك عند الاستلام."
         ) : reward ? (
           en ? (
@@ -142,7 +143,7 @@ export function LoyaltyProgress({ loyalty, en }: { loyalty: OrderLoyalty; en: bo
 
       {loyalty.card_code && (
         <p className="mt-1.5 text-[11px]" style={{ color: "var(--m-muted, var(--c-dim))" }}>
-          {en ? "Card code" : "رمز بطاقتك"}:{" "}
+          {en ? L("Card code") : "رمز بطاقتك"}:{" "}
           <b className="tracking-[0.12em]" style={{ color: "var(--m-text, var(--c-ink))", direction: "ltr", unicodeBidi: "isolate" }}>
             {loyalty.card_code}
           </b>

@@ -16,6 +16,7 @@ import { restaurantTypeLabel } from "@/lib/menuText";
 import { Corner, type HeadProps } from "../SkinHeads";
 import { LogoMark } from "../LogoMark";
 import type { SkinHeadingProps } from "./DukkanHead";
+import { L } from "@/lib/menuLang";
 
 const display: CSSProperties = { fontFamily: "var(--m-display, var(--m-font))" };
 
@@ -94,7 +95,7 @@ export function ZamanHead({ restaurant, en, corner, children }: HeadProps) {
       <div className="m-zm-band relative flex h-[4.4rem] items-start justify-center pt-3">
         <span aria-hidden="true" className="m-zm-eyelet absolute start-4 top-2.5 block h-5 w-5 rounded-full" />
         <p className="m-zm-kicker text-[1.35rem] font-bold leading-none" style={display}>
-          {en ? "✦  Menu  ✦" : "✦  قائمة الطعام  ✦"}
+          {en ? L("✦  Menu  ✦") : "✦  قائمة الطعام  ✦"}
         </p>
       </div>
       <Corner className="top-2.5">{corner}</Corner>

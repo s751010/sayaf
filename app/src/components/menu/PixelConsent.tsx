@@ -11,6 +11,7 @@
  */
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { L } from "@/lib/menuLang";
 
 export function PixelConsent({
   en,
@@ -26,7 +27,7 @@ export function PixelConsent({
     <div
       role="dialog"
       aria-live="polite"
-      aria-label={en ? "Tracking consent" : "موافقة التتبّع"}
+      aria-label={en ? L("Tracking consent") : "موافقة التتبّع"}
       className={cn(
         "fixed inset-x-3 z-50 mx-auto max-w-md rounded-2xl border p-4 shadow-xl sm:inset-x-auto sm:start-5",
         raised ? "bottom-24" : "bottom-4"
@@ -41,10 +42,10 @@ export function PixelConsent({
     >
       <p className="text-sm leading-relaxed">
         {en
-          ? "This restaurant uses ad measurement tools (Meta, Google, Snap) to know which ads bring visitors. Allow them?"
+          ? L("This restaurant uses ad measurement tools (Meta, Google, Snap) to know which ads bring visitors. Allow them?")
           : "يستعمل هذا المطعم أدوات قياس إعلانية (ميتا، قوقل، سناب) ليعرف أي إعلاناته تجلب الزوّار. تسمح بها؟"}{" "}
         <Link to="/privacy" className="underline underline-offset-2" style={{ color: "var(--m-accent-ink)" }}>
-          {en ? "Privacy" : "الخصوصية"}
+          {en ? L("Privacy") : "الخصوصية"}
         </Link>
       </p>
       <div className="mt-3 flex gap-2">
@@ -54,7 +55,7 @@ export function PixelConsent({
           className="min-h-11 flex-1 rounded-xl px-4 text-sm font-bold"
           style={{ background: "var(--m-accent)", color: "var(--m-on-accent)" }}
         >
-          {en ? "Allow" : "موافق"}
+          {en ? L("Allow") : "موافق"}
         </button>
         {/* الرفض بنفس وزن القبول بصرياً: زرٌّ باهت للرفض يصنع موافقةً لا يقصدها أحد. */}
         <button
@@ -63,7 +64,7 @@ export function PixelConsent({
           className="min-h-11 flex-1 rounded-xl border px-4 text-sm font-bold"
           style={{ borderColor: "var(--m-border)", color: "var(--m-text)" }}
         >
-          {en ? "Decline" : "لا، شكراً"}
+          {en ? L("Decline") : "لا، شكراً"}
         </button>
       </div>
     </div>

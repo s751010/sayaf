@@ -25,10 +25,11 @@ import { createOrder } from "@/lib/data";
 import { parseOptions } from "@/lib/options";
 import { orderTotals } from "@/lib/vat";
 import { K, setJSON } from "@/lib/storage";
-import { dishName } from "@/lib/menuText";
+import { dishName, optionLabel } from "@/lib/menuText";
 import { formatMoney, formatPrice, whatsappUrl } from "@/lib/utils";
 import type { Dish } from "@/lib/types";
 import { Icon } from "@/lib/icons";
+import { L } from "@/lib/menuLang";
 
 /**
  * نصّ الطلب المُرسَل إلى واتساب المطعم.
@@ -54,30 +55,26 @@ function orderText(args: {
   table: string | null;
   name: string;
   mobile: string;
-  en: boolean;
 }): string {
-  const { restaurantName, rows, total, vatAdded, table, name, mobile, en } = args;
-  const L: string[] = [];
-  L.push(en ? `New order · ${restaurantName}` : `طلب جديد · ${restaurantName}`);
-  if (table) L.push(en ? `Table: ${table}` : `الطاولة: ${table}`);
-  L.push("");
+  // ⚠️ **بالعربية دائماً** (٢٠٢٦/١٢/٠٤): الرسالة يقرؤها **التاجر** لا الزبون.
+  // كانت تُكتب بلغة الزبون، فمع عشر لغات كان طلب زبونٍ بالأردية سيصل المطبخ
+  // بالأردية. واسم الطبق عربيّ كما كتبه التاجر، والإضافات كذلك.
+  const { restaurantName, rows, total, vatAdded, table, name, mobile } = args;
+  const lines: string[] = [];
+  lines.push(`طلب جديد · ${restaurantName}`);
+  if (table) lines.push(`الطاولة: ${table}`);
+  lines.push("");
   for (const r of rows) {
     if (!r.dish) continue;
     const extras = r.labels.length ? ` — ${r.labels.join("، ")}` : "";
-    L.push(
-      `${r.line.qty}× ${dishName(r.dish, en)}${extras}  ${formatPrice(r.total)} ${en ? "SAR" : "ر.س"}`
-    );
+    lines.push(`${r.line.qty}× ${r.dish.name}${extras}  ${formatPrice(r.total)} ر.س`);
   }
-  L.push("");
-  if (vatAdded > 0) L.push(en ? `VAT 15%: ${formatPrice(vatAdded)} SAR` : `ضريبة القيمة المضافة 15%: ${formatPrice(vatAdded)} ر.س`);
-  L.push(
-    en
-      ? `Estimated total: ${formatPrice(total)} SAR`
-      : `الإجمالي التقديري: ${formatPrice(total)} ر.س`
-  );
-  if (name) L.push(en ? `Name: ${name}` : `الاسم: ${name}`);
-  if (mobile) L.push(en ? `Mobile: ${mobile}` : `الجوال: ${mobile}`);
-  return L.join("\n");
+  lines.push("");
+  if (vatAdded > 0) lines.push(`ضريبة القيمة المضافة 15%: ${formatPrice(vatAdded)} ر.س`);
+  lines.push(`الإجمالي التقديري: ${formatPrice(total)} ر.س`);
+  if (name) lines.push(`الاسم: ${name}`);
+  if (mobile) lines.push(`الجوال: ${mobile}`);
+  return lines.join("\n");
 }
 
 /** ما يمنع الإتمام — بطاقةٌ محايدة بعلامة تنبيه، لا كتلةٌ بلون العلامة. */
@@ -142,7 +139,12 @@ export function CartReview({
       index,
       line,
       dish,
+      // عربيّةٌ كما كتبها التاجر — لرسالة واتساب إليه.
       labels: line.option_ids.map((id) => options[Number(id)]?.name).filter(Boolean) as string[],
+      // وبلغة الزبون — لما يراه هو في المراجعة.
+      shownLabels: dish
+        ? (line.option_ids.map((id) => optionLabel(dish, Number(id), en)).filter(Boolean) as string[])
+        : [],
       total: dish ? unitPrice(dish, line.option_ids) * line.qty : 0,
     };
   });
@@ -190,7 +192,7 @@ export function CartReview({
         e instanceof Error && e.message
           ? e.message
           : en
-            ? "Couldn't start payment. Try again."
+            ? L("Couldn't start payment. Try again.")
             : "تعذّر بدء الدفع. حاول مجدداً."
       );
       setBusy(false);
@@ -209,10 +211,10 @@ export function CartReview({
           <Icon name="bag" size={26} />
         </span>
         <p className="m-o-title text-sm font-black" style={{ color: "var(--m-text)" }}>
-          {en ? "Your order is empty" : "طلبك فارغ"}
+          {en ? L("Your order is empty") : "طلبك فارغ"}
         </p>
         <p className="text-xs" style={{ color: "var(--m-muted)" }}>
-          {en ? "Add items from the menu to get started." : "أضِف أصنافاً من المنيو لتبدأ."}
+          {en ? L("Add items from the menu to get started.") : "أضِف أصنافاً من المنيو لتبدأ."}
         </p>
       </div>
     );
@@ -232,15 +234,15 @@ export function CartReview({
           <span className="m-o-title block text-sm font-black" style={{ color: "var(--m-text)" }}>
             {dineIn
               ? en
-                ? `Order for table ${table}`
+                ? L("Order for table {n}", { n: table })
                 : `طلب للطاولة ${table}`
               : en
-                ? "Pickup from branch"
+                ? L("Pickup from branch")
                 : "استلام من الفرع"}
           </span>
           <span className="block truncate text-xs" style={{ color: "var(--m-muted)" }}>
             {restaurantName}
-            {prepMinutes ? (en ? ` · ready in ~${prepMinutes} min` : ` · يجهز خلال ~${prepMinutes} دقيقة`) : ""}
+            {prepMinutes ? (en ? " · " + L("ready in ~{n} min", { n: prepMinutes }) : ` · يجهز خلال ~${prepMinutes} دقيقة`) : ""}
           </span>
         </span>
         {table && !dineIn && (
@@ -248,7 +250,7 @@ export function CartReview({
             className="m-o-chip shrink-0 px-2.5 py-1 text-[11px] font-black"
             style={{ color: "var(--m-text)" }}
           >
-            {en ? `Table ${table}` : `طاولة ${table}`}
+            {en ? L("Table {n}", { n: table }) : `طاولة ${table}`}
           </span>
         )}
       </div>
@@ -256,7 +258,7 @@ export function CartReview({
       {/* ── الأصناف ───────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between px-0.5">
         <span className="text-xs font-black" style={{ color: "var(--m-muted)" }}>
-          {en ? `Items (${count})` : `الأصناف (${count})`}
+          {en ? L("Items ({n})", { n: count }) : `الأصناف (${count})`}
         </span>
         <button
           onClick={() => {
@@ -266,7 +268,7 @@ export function CartReview({
           className="min-h-8 text-[11px] font-bold underline underline-offset-2"
           style={{ color: "var(--m-muted)" }}
         >
-          {en ? "Clear all" : "إفراغ السلة"}
+          {en ? L("Clear all") : "إفراغ السلة"}
         </button>
       </div>
 
@@ -298,15 +300,13 @@ export function CartReview({
                 <p className="truncate text-sm font-black" style={{ color: "var(--m-text)" }}>
                   {gone
                     ? en
-                      ? "Item no longer available"
+                      ? L("Item no longer available")
                       : "صنف لم يعد متاحاً"
-                    : en && r.dish!.name_en
-                      ? r.dish!.name_en
-                      : r.dish!.name}
+                    : dishName(r.dish!, en)}
                 </p>
-                {r.labels.length > 0 && (
+                {r.shownLabels.length > 0 && (
                   <p className="truncate text-xs" style={{ color: "var(--m-muted)" }}>
-                    {r.labels.join("، ")}
+                    {r.shownLabels.join(en ? ", " : "، ")}
                   </p>
                 )}
                 <p dir="ltr" className="m-o-num mt-0.5 text-sm font-bold" style={{ color: "var(--m-text)", textAlign: "start" }}>
@@ -319,7 +319,7 @@ export function CartReview({
                     وإظهاره كإنقاص يجعل الزبون يضغط ويتساءل ماذا حدث. */}
                 <button
                   onClick={() => cart.setQty(r.index, r.line.qty - 1)}
-                  aria-label={r.line.qty === 1 ? (en ? "Remove" : "حذف") : en ? "Decrease" : "إنقاص"}
+                  aria-label={r.line.qty === 1 ? (en ? L("Remove") : "حذف") : en ? L("Decrease") : "إنقاص"}
                   className="flex h-10 w-10 items-center justify-center"
                   style={{ color: r.line.qty === 1 ? "var(--m-muted)" : "var(--m-text)" }}
                 >
@@ -330,7 +330,7 @@ export function CartReview({
                 </span>
                 <button
                   onClick={() => cart.setQty(r.index, r.line.qty + 1)}
-                  aria-label={en ? "Increase" : "زيادة"}
+                  aria-label={en ? L("Increase") : "زيادة"}
                   disabled={gone}
                   className="flex h-10 w-10 items-center justify-center disabled:opacity-40"
                   style={{ color: "var(--m-text)" }}
@@ -357,13 +357,13 @@ export function CartReview({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold" style={{ color: "var(--m-text)" }}>
-              {en ? "Add a note" : "أضِف ملاحظة للطلب"}
+              {en ? L("Add a note") : "أضِف ملاحظة للطلب"}
             </span>
             <span className="block truncate text-[11px]" style={{ color: "var(--m-muted)" }}>
               {note.trim()
                 ? note
                 : en
-                  ? "Allergies or special requests"
+                  ? L("Allergies or special requests")
                   : "حساسية، أو طلب خاص"}
             </span>
           </span>
@@ -377,7 +377,7 @@ export function CartReview({
             onChange={(e) => setNote(e.target.value.slice(0, 500))}
             rows={2}
             autoFocus
-            placeholder={en ? "e.g. no onions, extra spicy" : "مثلاً: بدون بصل، حار زيادة"}
+            placeholder={en ? L("e.g. no onions, extra spicy") : "مثلاً: بدون بصل، حار زيادة"}
             className="m-o-field mt-2 w-full resize-none px-3 py-2 text-sm"
           />
         )}
@@ -389,33 +389,33 @@ export function CartReview({
           لماذا بدل أن يأمر. */}
       <div className="m-o-card px-3.5 py-3">
         <p className="m-o-title text-sm font-black" style={{ color: "var(--m-text)" }}>
-          {dineIn ? (en ? "Who's ordering?" : "باسم من الطلب؟") : en ? "Who's picking up?" : "من سيستلم الطلب؟"}
+          {dineIn ? (en ? L("Who's ordering?") : "باسم من الطلب؟") : en ? L("Who's picking up?") : "من سيستلم الطلب؟"}
         </p>
         <p className="mt-0.5 text-[11px]" style={{ color: "var(--m-muted)" }}>
           {dineIn
             ? en
-              ? "So the staff can confirm your order."
+              ? L("So the staff can confirm your order.")
               : "ليؤكّد لك المطعم طلبك."
             : en
-              ? "So the cashier can call your name if needed."
+              ? L("So the cashier can call your name if needed.")
               : "ليناديك الكاشير، ويتصل بك إن طال الانتظار."}
         </p>
         {/* تسميةٌ مرئية لا placeholder وحده: الـplaceholder يختفي مع أوّل حرف،
             وقارئ الشاشة يحتاج `<label>` حقيقياً (تدقيق ٢٠٢٦/١١/٠٩، البند ٧). */}
         <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
           <label className="grid gap-1 text-xs font-bold" style={{ color: "var(--m-muted)" }}>
-            {en ? "Your name" : "اسمك"}
+            {en ? L("Your name") : "اسمك"}
             <input
               name="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={en ? "e.g. Sara" : "مثلاً: سارة"}
+              placeholder={en ? L("e.g. Sara") : "مثلاً: سارة"}
               autoComplete="name"
               className="m-o-field min-h-11 px-3.5 py-2.5 text-sm font-normal"
             />
           </label>
           <label className="grid gap-1 text-xs font-bold" style={{ color: "var(--m-muted)" }}>
-            {en ? "Mobile" : "جوالك"}
+            {en ? L("Mobile") : "جوالك"}
             <input
               name="tel"
               type="tel"
@@ -439,13 +439,13 @@ export function CartReview({
         {vatAdded > 0 && (
           <>
             <div className="flex items-center justify-between text-sm" style={{ color: "var(--m-muted)" }}>
-              <span>{en ? "Subtotal" : "الإجمالي الفرعي"}</span>
+              <span>{en ? L("Subtotal") : "الإجمالي الفرعي"}</span>
               <span dir="ltr" className="m-o-num">
                 {formatMoney(total, en)}
               </span>
             </div>
             <div className="mt-1 flex items-center justify-between text-sm" style={{ color: "var(--m-muted)" }}>
-              <span>{en ? "VAT (15%)" : "ضريبة القيمة المضافة ١٥٪"}</span>
+              <span>{en ? L("VAT (15%)") : "ضريبة القيمة المضافة ١٥٪"}</span>
               <span dir="ltr" className="m-o-num">
                 {formatMoney(vatAdded, en)}
               </span>
@@ -456,7 +456,7 @@ export function CartReview({
           className={`m-o-total flex items-center justify-between text-base font-black ${vatAdded > 0 ? "mt-2 pt-2" : ""}`}
           style={{ color: "var(--m-text)" }}
         >
-          <span className="m-o-title">{en ? "Total" : "الإجمالي"}</span>
+          <span className="m-o-title">{en ? L("Total") : "الإجمالي"}</span>
           <span dir="ltr" className="m-o-num">
             {formatPrice(totals.total)} {sar}
           </span>
@@ -465,10 +465,10 @@ export function CartReview({
           <p className="mt-1 text-[11px]" style={{ color: "var(--m-muted)" }}>
             {vatIncluded
               ? en
-                ? "VAT (15%) included"
+                ? L("VAT (15%) included")
                 : "شامل ضريبة القيمة المضافة ١٥٪"
               : en
-                ? "Prices exclude VAT — added above"
+                ? L("Prices exclude VAT — added above")
                 : "الأسعار غير شاملة — أُضيفت الضريبة أعلاه"}
           </p>
         )}
@@ -478,21 +478,21 @@ export function CartReview({
       {!acceptingOrders && (
         <Notice>
           {en
-            ? "The restaurant isn't accepting orders right now."
+            ? L("The restaurant isn't accepting orders right now.")
             : "المطعم لا يستقبل طلبات حالياً — جرّب لاحقاً."}
         </Notice>
       )}
       {belowMin && (
         <Notice>
           {en
-            ? `Minimum order is ${formatPrice(minOrder)} SAR — add ${formatPrice(minOrder - total)} more.`
+            ? L("Minimum order is {min} SAR — add {more} more.", { min: formatPrice(minOrder), more: formatPrice(minOrder - total) })
             : `أقل مبلغ للطلب ${formatPrice(minOrder)} ر.س — أضِف ${formatPrice(minOrder - total)} ر.س.`}
         </Notice>
       )}
       {missing && (
         <Notice>
           {en
-            ? "An item is no longer available — remove it to continue."
+            ? L("An item is no longer available — remove it to continue.")
             : "أحد الأصناف لم يعد متاحاً — احذفه لتُكمل."}
         </Notice>
       )}
@@ -511,10 +511,10 @@ export function CartReview({
             <Icon name="lock" size={16} />
             {busy
               ? en
-                ? "Opening payment…"
+                ? L("Opening payment…")
                 : "نفتح صفحة الدفع…"
               : en
-                ? "Pay & order for pickup"
+                ? L("Pay & order for pickup")
                 : "ادفع واطلب للاستلام"}
           </span>
           <span dir="ltr" className="m-o-num">
@@ -530,7 +530,7 @@ export function CartReview({
               ? "#"
               : whatsappUrl(
                   whatsapp,
-                  orderText({ restaurantName, rows, total: totals.total, vatAdded, table, name, mobile, en })
+                  orderText({ restaurantName, rows, total: totals.total, vatAdded, table, name, mobile })
                 )
           }
           target="_blank"
@@ -540,7 +540,7 @@ export function CartReview({
           className={`${payOn ? "m-o-ghost min-h-12" : "m-o-cta min-h-14"} flex w-full items-center justify-center gap-2 py-3 text-sm font-black aria-disabled:opacity-50`}
         >
           <Icon name="chat" size={16} />
-          {en ? "Send order on WhatsApp" : "أرسل الطلب على واتساب"}
+          {en ? L("Send order on WhatsApp") : "أرسل الطلب على واتساب"}
         </a>
       )}
 
@@ -554,15 +554,15 @@ export function CartReview({
         {payOn && (
           <p className="flex items-center justify-center gap-1.5">
             <Icon name="lock" size={12} />
-            {en ? "Card details go to the payment gateway only." : "بيانات بطاقتك في صفحة بوّابة الدفع وحدها."}
+            {en ? L("Card details go to the payment gateway only.") : "بيانات بطاقتك في صفحة بوّابة الدفع وحدها."}
           </p>
         )}
         <p>
           {en
-            ? "Your name and mobile go to the restaurant for your order (and to the payment gateway if you pay online); if it runs a loyalty card, paying stamps your number. "
+            ? L("Your name and mobile go to the restaurant for your order (and to the payment gateway if you pay online); if it runs a loyalty card, paying stamps your number. ")
             : "اسمك وجوالك للمطعم لتنفيذ طلبك (ولبوّابة الدفع إن دفعت إلكترونياً)، وإن كان للمطعم بطاقة ولاء خُتم لرقمك عند الدفع. "}
           <Link to="/privacy" className="underline underline-offset-2" style={{ color: "var(--m-text)" }}>
-            {en ? "Privacy" : "الخصوصية"}
+            {en ? L("Privacy") : "الخصوصية"}
           </Link>
         </p>
       </div>

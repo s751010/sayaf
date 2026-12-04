@@ -22,6 +22,7 @@ import type { Dish } from "@/lib/types";
 // ثابت الخطّ مشترك مع بقيّة قطع المنيو — نسخةٌ ثانية هنا تعني طابعاً
 // يتغيّر في البطاقة ولا يتغيّر في السلّة.
 import { mFont } from "@/components/menu/chrome";
+import { L } from "@/lib/menuLang";
 
 export type CartLine = { dish_id: string; option_ids: string[]; qty: number };
 
@@ -210,7 +211,7 @@ export function CartBar({
             borderRadius: "calc(var(--m-radius) * 1.2)",
           }}
         >
-          {closedLabel ?? (en ? "Not accepting orders right now" : "المطعم لا يستقبل طلبات حالياً")}
+          {closedLabel ?? (en ? L("Not accepting orders right now") : "المطعم لا يستقبل طلبات حالياً")}
         </div>
       </div>
     );
@@ -234,11 +235,11 @@ export function CartBar({
         {empty ? (
           <>
             <span className="flex items-center gap-2">
-              <Icon name="store" size={16} /> {en ? "Order for pickup" : "اطلب واستلم من الفرع"}
+              <Icon name="store" size={16} /> {en ? L("Order for pickup") : "اطلب واستلم من الفرع"}
             </span>
             {prepMinutes ? (
               <span className="text-xs font-bold" style={{ opacity: 0.7 }}>
-                {en ? `~${prepMinutes} min` : `~${prepMinutes} دقيقة`}
+                {en ? L("~{n} min", { n: prepMinutes }) : `~${prepMinutes} دقيقة`}
               </span>
             ) : null}
           </>
@@ -251,7 +252,7 @@ export function CartBar({
               >
                 {count}
               </span>
-              {en ? "View order" : "مراجعة الطلب"}
+              {en ? L("View order") : "مراجعة الطلب"}
             </span>
             <span dir="ltr" className="m-o-num">
               {formatPrice(total)} {en ? "SAR" : "ر.س"}
@@ -296,24 +297,24 @@ export function PickupBanner({
         }}
       >
         <span className="inline-flex items-center gap-1.5" style={{ color: open ? "var(--m-accent-ink, var(--m-accent))" : "var(--m-muted)" }}>
-          <Icon name="store" size={15} /> {en ? "Pickup only" : "استلام من الفرع"}
+          <Icon name="store" size={15} /> {en ? L("Pickup only") : "استلام من الفرع"}
         </span>
         {open ? (
           <>
             {prepMinutes ? (
               <span className="inline-flex items-center gap-1.5" style={muted}>
                 <Icon name="clock" size={14} />
-                {en ? `Ready in ~${prepMinutes} min` : `يجهز خلال ~${prepMinutes} دقيقة`}
+                {en ? L("Ready in ~{n} min", { n: prepMinutes }) : `يجهز خلال ~${prepMinutes} دقيقة`}
               </span>
             ) : null}
             {minOrder > 0 ? (
               <span style={muted}>
-                {en ? `Min ${formatPrice(minOrder)} SAR` : `أقل طلب ${formatPrice(minOrder)} ر.س`}
+                {en ? L("Min {amount} SAR", { amount: formatPrice(minOrder) }) : `أقل طلب ${formatPrice(minOrder)} ر.س`}
               </span>
             ) : null}
           </>
         ) : (
-          <span style={muted}>{en ? "Closed for orders now" : "مغلق للطلبات الآن"}</span>
+          <span style={muted}>{en ? L("Closed for orders now") : "مغلق للطلبات الآن"}</span>
         )}
       </div>
     </div>
@@ -387,18 +388,18 @@ export function ActiveOrderStrip({ en }: { en: boolean }) {
         <span className="block text-sm font-black" style={mFont}>
           {!order.view
             ? en
-              ? "You have an order"
+              ? L("You have an order")
               : "لديك طلب"
             : ready
               ? en
-                ? "Your order is ready!"
+                ? L("Your order is ready!")
                 : "طلبك جاهز للاستلام!"
               : en
-                ? "Your order is on the way"
+                ? L("Your order is on the way")
                 : "طلبك قيد التنفيذ"}
         </span>
         <span className="block text-xs" style={{ opacity: 0.75 }}>
-          {en ? "Tap to track" : "اضغط للمتابعة"}
+          {en ? L("Tap to track") : "اضغط للمتابعة"}
         </span>
       </span>
       {/* ‏`chevron` «رجوع» بطبعه (ينعكس مع العربية)؛ مقلوباً هو «إلى الأمام». */}

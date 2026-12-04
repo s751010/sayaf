@@ -26,6 +26,9 @@ import { PreviewMenuButton } from "@/components/site";
 import { DishImport } from "@/components/DishImport";
 import { BulkImages } from "@/components/BulkImages";
 import { PhotoRun } from "@/components/PhotoRun";
+import { DishTranslations, draftFrom, type TranslationDraft } from "@/components/DishTranslations";
+import { menuLangsOf, type TargetLang } from "@/lib/menuLang";
+import { dishSrc } from "@/lib/i18nSrc";
 import { ImageUploader } from "@/components/ImageUploader";
 import { OptionsEditor } from "@/components/OptionsEditor";
 import { AllergenPicker } from "@/components/AllergenPicker";
@@ -42,6 +45,7 @@ import {
   setDishImage,
   toggleDishAvailability,
   updateDish,
+  updateDishI18n,
   updateDishPrice,
   type DishPayload,
   reportSilentFailure,
@@ -319,6 +323,10 @@ export default function Dishes() {
   /** وضع الترتيب على الجوال — الأسهم تظهر فيه وحده (`ReorderList.mobileHandles`). */
   const [reordering, setReordering] = useState(false);
   const { user, restaurant, setRestaurant, menus, refreshMenus, ent } = useDashboard();
+  /** لغات المنيو المفعّلة — «الترجمات» في المحرّر تعرضها (`DishTranslations`). */
+  const dishLangs = menuLangsOf(restaurant).filter((l) => l !== "ar") as TargetLang[];
+  const [trDraft, setTrDraft] = useState<TranslationDraft>({});
+  const [trDirty, setTrDirty] = useState<Set<TargetLang>>(new Set());
   const toast = useToast();
   const [dishes, setDishes] = useState<Dish[] | null>(null);
   /**
@@ -380,6 +388,8 @@ export default function Dishes() {
   function openEdit(d: Dish) {
     setForm(toForm(d));
     setError("");
+    setTrDraft(draftFrom(d, dishLangs));
+    setTrDirty(new Set());
     setEditing(d);
   }
 
@@ -443,8 +453,21 @@ export default function Dishes() {
         toast("أُضيف الطبق ✓");
       } else if (editing) {
         await updateDish(editing.id, { ...payload, menu_id: menuId });
+        // تصحيحات التاجر في «الترجمات»: يدويةٌ ببصمة العربي الجديد، فلا يكتب
+        // فوقها المترجم ما دام العربي لم يتغيّر.
+        let i18n = editing.i18n ?? {};
+        if (trDirty.size) {
+          const src = dishSrc({ name: payload.name, description: payload.description, options: payload.options });
+          i18n = { ...i18n };
+          for (const l of trDirty) {
+            const t = trDraft[l];
+            if (!t?.name.trim()) continue;
+            i18n[l] = { ...i18n[l], name: t.name.trim(), description: t.description.trim() || null, manual: true, src };
+          }
+          await updateDishI18n(editing.id, i18n);
+        }
         setDishes((ds) =>
-          ds?.map((d) => (d.id === editing.id ? { ...d, ...payload, menu_id: menuId } : d)) ?? null
+          ds?.map((d) => (d.id === editing.id ? { ...d, ...payload, menu_id: menuId, i18n } : d)) ?? null
         );
         toast("حُفظت التعديلات ✓");
       }
@@ -1067,13 +1090,22 @@ export default function Dishes() {
             <AllergenPicker value={form.allergens} onChange={(v) => set("allergens", v)} />
           </div>
 
-          <p className="sm:col-span-2 -mb-1 mt-1 text-xs font-black text-faint">الإنجليزية</p>
-          <Field label="Name (EN)">
-            <Input dir="ltr" value={form.name_en} onChange={(e) => set("name_en", e.target.value)} />
-          </Field>
-          <Field label="Description (EN)">
-            <Input dir="ltr" value={form.description_en} onChange={(e) => set("description_en", e.target.value)} />
-          </Field>
+          {/* «الإنجليزية» يدوياً صارت «الترجمات» تلقائياً (٢٠٢٦/١٢/٠٤): التاجر يكتب
+              بالعربي، و`menu-translate` تترجم بعد الحفظ — وهنا يراجع ويصحّح.
+              (`name_en`/`description_en` تبقى في الـpayload بقيمها كما هي.) */}
+          <div className="sm:col-span-2">
+            <p className="mb-2 text-xs font-black text-faint">الترجمات</p>
+            <DishTranslations
+              dish={editing === "new" ? null : editing}
+              langs={dishLangs}
+              draft={trDraft}
+              dirty={trDirty}
+              onChange={(l, field, v) => {
+                setTrDraft((d) => ({ ...d, [l]: { name: "", description: "", ...d[l], [field]: v } }));
+                setTrDirty((x) => new Set(x).add(l));
+              }}
+            />
+          </div>
             </div>
           </details>
 

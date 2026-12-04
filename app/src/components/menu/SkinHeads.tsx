@@ -35,6 +35,7 @@ import type { Restaurant } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/lib/icons";
 import { LogoMark } from "./LogoMark";
+import { L, menuLocale } from "@/lib/menuLang";
 
 export interface HeadProps {
   restaurant: Restaurant;
@@ -105,7 +106,7 @@ export function PaperHead({ restaurant, en, corner, children }: HeadProps) {
       )}
       <p aria-hidden="true" className="m-dash mt-5" />
       <p className="mt-3 flex items-center justify-between gap-3 text-[12px] font-bold" style={muted}>
-        <span>{en ? "Opened" : "وقت الفتح"}</span>
+        <span>{en ? L("Opened") : "وقت الفتح"}</span>
         <span dir="ltr" className="m-mono">{stamp}</span>
       </p>
       <p aria-hidden="true" className="m-dash mt-3" />
@@ -150,14 +151,14 @@ export function ReceiptEnd({ count, code, en }: { count: number; code: string; e
     <div className="m-receipt-end mt-12 text-center">
       <p aria-hidden="true" className="m-dash" />
       <p className="mt-3 flex items-center justify-between text-[13px] font-bold" style={{ color: "var(--m-text)" }}>
-        <span>{en ? "Items on this menu" : "عدد الأصناف"}</span>
+        <span>{en ? L("Items on this menu") : "عدد الأصناف"}</span>
         <span dir="ltr" className="m-mono">
           {count}
         </span>
       </p>
       <p aria-hidden="true" className="m-dash mt-3" />
       <p className="mt-6 text-lg font-black" style={display}>
-        {en ? "Thank you for visiting" : "شكراً لزيارتكم"}
+        {en ? L("Thank you for visiting") : "شكراً لزيارتكم"}
       </p>
       <Barcode code={code} className="mx-auto mt-4 h-12 w-56" />
       <p dir="ltr" className="m-mono mt-1.5 text-[11px] tracking-[0.3em]" style={muted}>
@@ -191,7 +192,7 @@ export function LetterboardHead({ restaurant, en, corner, children }: HeadProps)
       </h1>
       <p className="m-letters mt-2.5 inline-flex items-center gap-2.5 text-[13px] font-bold" style={{ color: ink }}>
         <Icon name="cup" size={15} />
-        {typeLabel ?? (en ? "MENU" : "قائمة اليوم")}
+        {typeLabel ?? (en ? L("MENU") : "قائمة اليوم")}
         <Icon name="heart" size={14} />
       </p>
       <Chips className="mt-6">{children}</Chips>
@@ -339,7 +340,7 @@ export function MastheadHead({ restaurant, en, corner, children }: HeadProps) {
   const typeLabel = restaurantTypeLabel(restaurant.type);
   const today = useOpenedAt(
     { weekday: "long", day: "numeric", month: "long", year: "numeric" },
-    en ? "en-GB" : "ar-SA-u-ca-gregory"
+    en ? menuLocale() : "ar-SA-u-ca-gregory"
   );
   const banner = restaurant.banner_image?.trim();
   return (
@@ -348,7 +349,7 @@ export function MastheadHead({ restaurant, en, corner, children }: HeadProps) {
       <Corner className="end-4">{corner}</Corner>
       <div aria-hidden="true" className="m-rule-double" />
       <p className="flex items-center justify-between gap-3 py-2 text-[11px] font-bold" style={muted}>
-        <span className="truncate">{typeLabel ?? (en ? "The menu" : "قائمة الطعام")}</span>
+        <span className="truncate">{typeLabel ?? (en ? L("The menu") : "قائمة الطعام")}</span>
         <span className="shrink-0">{today}</span>
       </p>
       <div aria-hidden="true" className="h-px" style={{ background: "var(--m-text)" }} />
@@ -732,7 +733,7 @@ export function GridHead({ restaurant, en, tags = [], corner, children }: HeadPr
         />
         <div className={cn("min-w-0 flex-1 pt-0.5", !!corner && "pe-1")}>
           <p className="text-[13px] font-black leading-tight" style={{ color: "var(--m-text)" }}>
-            {en ? "Menu" : "المنيو"}
+            {en ? L("Menu") : "المنيو"}
           </p>
           {meta && (
             <p className="mt-1 text-[12px] leading-snug" style={muted}>

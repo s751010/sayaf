@@ -1,3 +1,4 @@
+import { L } from "./menuLang";
 /**
  * ساعات العمل.
  *
@@ -147,7 +148,7 @@ export function openState(week: WeekHours, en = false, now = new Date()): OpenSt
     const from = toMinutes(prev.from);
     const to = toMinutes(prev.to);
     if (to < from && minutes < to) {
-      return { open: true, label: en ? "Open now" : "مفتوح الآن", until: prev.to };
+      return { open: true, label: en ? L("Open now") : "مفتوح الآن", until: prev.to };
     }
   }
 
@@ -157,24 +158,24 @@ export function openState(week: WeekHours, en = false, now = new Date()): OpenSt
     const overnight = to < from;
     const isOpen = overnight ? minutes >= from : minutes >= from && minutes < to;
     if (isOpen) {
-      return { open: true, label: en ? "Open now" : "مفتوح الآن", until: today.to };
+      return { open: true, label: en ? L("Open now") : "مفتوح الآن", until: today.to };
     }
     if (minutes < from) {
       return {
         open: false,
-        label: en ? `Opens at ${today.from}` : `يفتح ${today.from}`,
+        label: en ? L("Opens at {t}", { t: today.from }) : `يفتح ${today.from}`,
         until: null,
       };
     }
   }
 
-  return { open: false, label: en ? "Closed now" : "مغلق الآن", until: null };
+  return { open: false, label: en ? L("Closed now") : "مغلق الآن", until: null };
 }
 
 /** ملخّص قصير للترويسة: «يومياً 12:00 – 23:00» أو «مغلق الجمعة». */
 export function weekSummary(week: WeekHours, en = false): string {
   const openDays = DAYS.filter((d) => week[d.id].open);
-  if (openDays.length === 0) return en ? "Closed" : "مغلق";
+  if (openDays.length === 0) return en ? L("Closed") : "مغلق";
 
   const first = week[openDays[0].id];
   const allSame = openDays.every(
@@ -182,11 +183,11 @@ export function weekSummary(week: WeekHours, en = false): string {
   );
 
   if (allSame && openDays.length === DAYS.length) {
-    return en ? `Daily ${first.from} – ${first.to}` : `يومياً ${first.from} – ${first.to}`;
+    return en ? L("Daily {from} – {to}", { from: first.from, to: first.to }) : `يومياً ${first.from} – ${first.to}`;
   }
   if (allSame) {
-    const names = openDays.map((d) => (en ? d.en : d.ar)).join("، ");
+    const names = openDays.map((d) => (en ? L(d.en) : d.ar)).join(en ? ", " : "، ");
     return `${names} ${first.from} – ${first.to}`;
   }
-  return en ? "See hours" : "ساعات متغيّرة";
+  return en ? L("See hours") : "ساعات متغيّرة";
 }

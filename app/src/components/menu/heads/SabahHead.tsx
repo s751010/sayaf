@@ -14,6 +14,7 @@ import { restaurantTypeLabel } from "@/lib/menuText";
 import { Corner, type HeadProps } from "../SkinHeads";
 import { LogoMark } from "../LogoMark";
 import type { SkinHeadingProps } from "./DukkanHead";
+import { L } from "@/lib/menuLang";
 
 const display: CSSProperties = { fontFamily: "var(--m-display, var(--m-font))" };
 
@@ -70,7 +71,7 @@ export function SabahHead({ restaurant, en, corner, children }: HeadProps) {
           </g>
         </svg>
         <p className="m-sb-hello relative text-center text-[1.9rem] leading-none" style={display}>
-          {en ? "Good morning" : "صباح الخير"}
+          {en ? L("Good morning") : "صباح الخير"}
         </p>
         <div className="relative mx-auto mt-2 aspect-[300/150] w-full max-w-[19rem]">
           <Table />

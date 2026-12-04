@@ -17,6 +17,7 @@
  * كلّها **خالصة**: بلا حالة ولا شبكة ولا DOM.
  */
 import type { Dish } from "@/lib/types";
+import { L } from "./menuLang";
 
 /**
  * نفد؟ — **`false` الصريحة وحدها**. `null` صفٌّ قديم قبل العمود وهو متاح،
@@ -45,7 +46,7 @@ export function soldOutLast<T extends Pick<Dish, "available">>(dishes: readonly 
  * القائمة ويعود، و«غير متوفّر» وحدها تُقرأ «حُذف».
  */
 export function soldOutLabel(en: boolean): string {
-  return en ? "Sold out today" : "نفد اليوم";
+  return en ? L("Sold out today") : "نفد اليوم";
 }
 
 /**

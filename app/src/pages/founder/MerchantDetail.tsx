@@ -71,6 +71,7 @@ function payloadOf(r: Restaurant): RestaurantSettingsPayload {
     social_snapchat: r.social_snapchat,
     social_maps: r.social_maps,
     english_enabled: r.english_enabled ?? false,
+    menu_languages: r.menu_languages ?? [],
     loyalty_enabled: r.loyalty_enabled ?? false,
     loyalty_goal: r.loyalty_goal,
     loyalty_reward: r.loyalty_reward,

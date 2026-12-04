@@ -12,6 +12,7 @@
  */
 import type { CSSProperties } from "react";
 import { restaurantTypeLabel } from "@/lib/menuText";
+import { L } from "@/lib/menuLang";
 import { Corner, type HeadProps } from "../SkinHeads";
 import { LogoMark } from "../LogoMark";
 import type { SkinHeadingProps } from "./DukkanHead";
@@ -60,7 +61,7 @@ function Fries() {
 
 export function MenuboardHead({ restaurant, en, corner, children }: HeadProps) {
   const typeLabel = restaurantTypeLabel(restaurant.type);
-  const tick = en ? `${restaurant.name}  ●  Order here  ●  ` : `${restaurant.name}  ●  اطلب من هنا  ●  أهلاً بكم  ●  `;
+  const tick = en ? `${restaurant.name}  ●  ${L("Order here")}  ●  ` : `${restaurant.name}  ●  اطلب من هنا  ●  أهلاً بكم  ●  `;
   return (
     <header className="m-head m-head-menuboard relative overflow-hidden pb-2">
       <Corner>{corner}</Corner>

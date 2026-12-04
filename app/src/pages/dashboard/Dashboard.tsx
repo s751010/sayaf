@@ -54,6 +54,8 @@ import { menuUrl, slugError, urlAffixes } from "@/lib/menuUrl";
 import { getRestaurantById, logAudit } from "@/lib/founder";
 import { STARTER_TYPES } from "@/lib/starterMenus";
 import { buildDashboardNav, isNavActive, splitMobileNav, type NavItem } from "@/lib/nav";
+import { menuLangsOf } from "@/lib/menuLang";
+import { setRestaurantLangs } from "@/lib/translate";
 import { badgeText } from "@/lib/orderAlerts";
 import { cn } from "@/lib/utils";
 import type { Menu, Restaurant } from "@/lib/types";
@@ -387,6 +389,14 @@ function Shell({ ctx, children }: { ctx: DashboardCtx; children: React.ReactNode
       alive = false;
     };
   }, []);
+  // الترجمة التلقائية تعرف المطعم المفتوح ولغاته — كل حفظ نصٍّ بعدها يؤجّل
+  // ترجمةً واحدة (`lib/translate.ts`)، ومطعمٌ بلا لغات لا ينادي أحداً.
+  const restaurantLangKey = `${ctx.restaurant.id}|${(ctx.restaurant.menu_languages ?? []).join()}|${ctx.restaurant.english_enabled}`;
+  useEffect(() => {
+    if (ctx.readOnly) return;
+    setRestaurantLangs(ctx.restaurant.id, menuLangsOf(ctx.restaurant).filter((l) => l !== "ar"));
+    // المفتاح نصّيّ: كائن المطعم يتجدّد مع كل حفظ ولا يعني تغيّر لغاته.
+  }, [restaurantLangKey]);
   // الطلبات تظهر لمن ربط بوّابة دفع فقط: مطعمٌ بلا بوّابة لا سلّة له أصلاً،
   // وشاشة طلبات فارغة أبداً وعدٌ لا يُوفى. والتركيب في `lib/nav.ts` ويحرسه فحص:
   // كان الاستبدال يُخفي التحليلات **والولاء معها** عند ربط بوّابة.

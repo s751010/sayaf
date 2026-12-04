@@ -59,6 +59,14 @@ const VAT_CLAIM = /شاملة? (?:ال)?ضريبة|VAT \(15%\) included|include 
  */
 const VAT_CLAIM_EXEMPT: Record<string, string> = {
   "pages/founder/MerchantDetail.tsx": "عنوان مفتاح «الأسعار شاملة الضريبة» في لوحة المؤسّس — إعدادٌ لا جملةٌ للزبون",
+  // قواميس الترجمة (٢٠٢٦/١٢/٠٤): نصوصٌ لا تُعرض بنفسها — تمرّ بـ`L()` من الشاشة
+  // نفسها التي تشترط `isVatNumber(`، وذلك محروسٌ بهذا الفحص على ملفّها هي.
+  ...Object.fromEntries(
+    ["ur", "hi", "bn", "tl", "id", "tr", "fr", "zh"].map((l) => [
+      `lib/menuLangDict/${l}.ts`,
+      "قاموس ترجمة — تقرؤه شاشاتٌ تشترط isVatNumber( بنفسها",
+    ])
+  ),
 };
 
 /**

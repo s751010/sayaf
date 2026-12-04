@@ -28,6 +28,10 @@ export interface Restaurant {
   social_whatsapp: string | null;
   social_maps: string | null;
   english_enabled: boolean | null;
+  /** لغات المنيو الإضافية التي فعّلها التاجر (العربية ضمنية) — `lib/menuLang.ts`. */
+  menu_languages?: string[] | null;
+  /** ترجمات الأقسام ونصّ الحساسية بكل لغة — تكتبها `menu-translate`. */
+  i18n?: RestaurantI18n | null;
   loyalty_enabled: boolean | null;
   loyalty_goal: number | null;
   loyalty_reward: string | null;
@@ -119,6 +123,8 @@ export interface Dish {
   allergens: string[] | null;
   name_en: string | null;
   description_en: string | null;
+  /** ترجمات الطبق بكل لغة — تكتبها `menu-translate`، ويعدّلها التاجر يدوياً. */
+  i18n?: DishI18n | null;
   options: string | null;
   created_at: string;
 }
@@ -180,3 +186,24 @@ export interface LoyaltyCustomer {
   rewards_used: number | null;
   created_at: string;
 }
+
+/* ── الترجمة التلقائية (٢٠٢٦/١٢/٠٤) ─────────────────────────────────── */
+
+/** ترجمة طبقٍ بلغةٍ واحدة. `src` بصمة العربي الذي تُرجم منه (`lib/i18nSrc.ts`). */
+export interface DishTranslation {
+  name?: string;
+  description?: string | null;
+  options?: string[];
+  src?: string;
+  /** عدّلها التاجر بيده — لا يكتب فوقها المترجم ما دام العربي لم يتغيّر. */
+  manual?: boolean;
+}
+export type DishI18n = Partial<Record<string, DishTranslation>>;
+
+export interface RestaurantTranslation {
+  /** اسم القسم بالعربية ⇐ ترجمته. */
+  categories?: Record<string, string>;
+  allergens_text?: string | null;
+  allergens_src?: string;
+}
+export type RestaurantI18n = Partial<Record<string, RestaurantTranslation>>;

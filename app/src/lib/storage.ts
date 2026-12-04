@@ -14,6 +14,8 @@ export const K = {
    * sessionStorage، يمنع حلقة تحديث.
    */
   CHUNK_RELOAD: "cm2_chunk_reload",
+  /** لغة المنيو التي اختارها الزبون آخر مرّة — localStorage (`lib/menuLang.ts`). */
+  MENU_LANG: "cm2_menu_lang",
   /** رقم الطاولة من ?table= — sessionStorage (يخص الزيارة الحالية). */
   TABLE: "cm_table",
   /**

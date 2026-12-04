@@ -14,6 +14,7 @@ import { restaurantTypeLabel } from "@/lib/menuText";
 import { Corner, type HeadProps } from "../SkinHeads";
 import { LogoMark } from "../LogoMark";
 import type { SkinHeadingProps } from "./DukkanHead";
+import { L } from "@/lib/menuLang";
 
 const display: CSSProperties = { fontFamily: "var(--m-display, var(--m-font))" };
 const RAYS = Array.from({ length: 20 }, (_, i) => i * 18);
@@ -42,7 +43,7 @@ export function CrateHead({ restaurant, en, corner, children }: HeadProps) {
       <div className="m-cr-wood relative px-5 pb-6 pt-14">
         {/* الاستنسل على الخشب */}
         <span aria-hidden="true" className="m-cr-stencil absolute start-3 top-3 text-[11px] font-black">
-          ⇧⇧ {en ? "THIS SIDE UP" : "هذا الجانب للأعلى"}
+          ⇧⇧ {en ? L("THIS SIDE UP") : "هذا الجانب للأعلى"}
         </span>
         {/* الملصق */}
         <div className="m-cr-label relative mx-auto max-w-[19rem] overflow-hidden px-4 pb-5 pt-5 text-center">

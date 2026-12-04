@@ -14,6 +14,8 @@ import type { Dish } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 import { Icon } from "@/lib/icons";
 import { DishArtwork } from "./DishArtwork";
+import { L } from "@/lib/menuLang";
+import { dishName, dishDesc } from "@/lib/menuText";
 
 const mFont: CSSProperties = { fontFamily: "var(--m-name-font, var(--m-font))" };
 
@@ -26,8 +28,8 @@ export function DishOfTheDay({
   en: boolean;
   onOpen: () => void;
 }) {
-  const name = en && dish.name_en ? dish.name_en : dish.name;
-  const desc = en && dish.description_en ? dish.description_en : dish.description;
+  const name = dishName(dish, en);
+  const desc = dishDesc(dish, en);
 
   return (
     <button
@@ -64,7 +66,7 @@ export function DishOfTheDay({
           className="m-badge inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-xs font-black"
           style={{ background: "var(--m-accent)", color: "var(--m-on-accent)" }}
         >
-          <Icon name="star" size={13} /> {en ? "Today's pick" : "طبق اليوم"}
+          <Icon name="star" size={13} /> {en ? L("Today's pick") : "طبق اليوم"}
         </span>
         <p
           className="mt-0.5 line-clamp-2 text-lg font-black leading-snug"

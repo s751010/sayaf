@@ -33,6 +33,8 @@ import { hasTasting, tastingOf, type Tasting } from "@/lib/tasting";
 import { DishArtwork } from "./DishArtwork";
 // ⚠️ يُستورد لا يُكتب: كان معرَّفاً هنا نسخةً ثانية من ثابت `chrome.tsx` نفسه.
 import { nameFont } from "./chrome";
+import { L } from "@/lib/menuLang";
+import { dishName, dishDesc } from "@/lib/menuText";
 
 /**
  * قوس نافذة روشان: نصف دائرةٍ فوق مستطيل. نصف القطر الأفقي نصف العرض، والرأسي
@@ -56,7 +58,7 @@ function gridAspect(shape: ImageShape): string {
 }
 
 function name(d: Dish, en: boolean): string {
-  return en && d.name_en ? d.name_en : d.name;
+  return dishName(d, en);
 }
 
 /**
@@ -83,7 +85,7 @@ function NameText({ dish, en, star, className }: { dish: Dish; en: boolean; star
   );
 }
 function desc(d: Dish, en: boolean): string | null {
-  return en && d.description_en ? d.description_en : d.description;
+  return dishDesc(d, en);
 }
 
 /**
@@ -112,7 +114,7 @@ function desc(d: Dish, en: boolean): string | null {
  *   فيُقصّ الاسم؛ ومعنى الرمز في الذيل. والقارئ الآلي يسمع «عالي الملح».
  */
 function SaltMark({ en }: { en: boolean }) {
-  const label = en ? "High in salt" : "عالي الملح";
+  const label = en ? L("High in salt") : "عالي الملح";
   return (
     <span
       data-salt-mark=""
@@ -189,7 +191,7 @@ function Allergens({ dish, en }: { dish: Dish; en: boolean }) {
   const icons = displayAllergens(dish.allergens, en);
   if (!icons.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1" aria-label={en ? "Allergens" : "مسببات الحساسية"}>
+    <div className="flex flex-wrap items-center gap-1" aria-label={en ? L("Allergens") : "مسببات الحساسية"}>
       {icons.map((a) => chip(a))}
     </div>
   );
@@ -205,7 +207,7 @@ function Calories({ dish, en, className, style }: { dish: Dish; en: boolean; cla
       className={cn("inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs", className)}
       style={{ color: "var(--m-muted)", ...style }}
     >
-      <Icon name="flame" size={12} /> {dish.calories} {en ? "cal" : "سعرة"}
+      <Icon name="flame" size={12} /> {dish.calories} {en ? L("cal") : "سعرة"}
     </span>
   );
 }
@@ -223,11 +225,11 @@ function CaffeineGauge({ dish, en }: { dish: Dish; en: boolean }) {
   const mg = dish.caffeine_mg;
   if (mg == null) return null;
   const bars = mg <= 0 ? 0 : Math.min(5, Math.ceil(mg / CAFFEINE_STEP));
-  const unit = en ? "mg" : "ملغم";
+  const unit = en ? L("mg") : "ملغم";
   return (
     <span
       role="img"
-      aria-label={`${en ? "Caffeine" : "كافيين"} ${mg} ${unit}`}
+      aria-label={`${en ? L("Caffeine") : "كافيين"} ${mg} ${unit}`}
       className="m-caf inline-flex shrink-0 items-center gap-1.5 text-[11px] font-bold"
       style={{ color: "var(--m-muted)" }}
     >
@@ -253,11 +255,11 @@ const CAFFEINE_TAG_SKINS: ReadonlySet<MenuDesign["skin"]> = new Set(["latte", "g
 function CaffeineTag({ dish, en }: { dish: Dish; en: boolean }) {
   const mg = dish.caffeine_mg;
   if (mg == null) return null;
-  const unit = en ? "mg" : "ملغم";
+  const unit = en ? L("mg") : "ملغم";
   return (
     <span
       role="img"
-      aria-label={`${en ? "Caffeine" : "كافيين"} ${mg} ${unit}`}
+      aria-label={`${en ? L("Caffeine") : "كافيين"} ${mg} ${unit}`}
       className="m-caf-tag inline-flex shrink-0 items-center gap-1 text-[11px] font-bold"
       style={{ color: "var(--m-muted)" }}
     >
@@ -296,7 +298,7 @@ function TastingCard({ t, mg, en, stacked = false }: { t: Tasting; mg: number | 
       )}
     </div>
   );
-  const unit = en ? "mg" : "ملغم";
+  const unit = en ? L("mg") : "ملغم";
   return (
     <dl
       className={cn(
@@ -304,9 +306,9 @@ function TastingCard({ t, mg, en, stacked = false }: { t: Tasting; mg: number | 
         stacked ? "grid-cols-1 gap-y-1" : "grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto]"
       )}
     >
-      {cell("origin", en ? "Origin" : "المنشأ", t.origin)}
-      {cell("notes", en ? "Notes" : "النكهات", t.notes.length ? t.notes.join(" · ") : null)}
-      {!stacked && cell("caf", en ? "Caffeine" : "الكافيين", mg == null ? null : `${mg} ${unit}`, "ltr")}
+      {cell("origin", en ? L("Origin") : "المنشأ", t.origin)}
+      {cell("notes", en ? L("Notes") : "النكهات", t.notes.length ? t.notes.join(" · ") : null)}
+      {!stacked && cell("caf", en ? L("Caffeine") : "الكافيين", mg == null ? null : `${mg} ${unit}`, "ltr")}
     </dl>
   );
 }
@@ -386,14 +388,14 @@ function MetaRow({ dish, en, reserve }: { dish: Dish; en: boolean; reserve: bool
     <span
       ref={row}
       className="flex h-4 w-0 min-w-full flex-nowrap items-center gap-1 overflow-hidden"
-      aria-label={icons.length ? (en ? "Allergens" : "مسببات الحساسية") : undefined}
+      aria-label={icons.length ? (en ? L("Allergens") : "مسببات الحساسية") : undefined}
     >
       {icons.map((a, i) => chip(a, i >= k))}
       {icons.length > 0 && (
         <span
           data-more=""
           title={hidden.length ? hiddenNames : undefined}
-          aria-label={hidden.length ? `${en ? "and" : "و"} ${hiddenNames}` : undefined}
+          aria-label={hidden.length ? `${en ? L("and") : "و"} ${hiddenNames}` : undefined}
           aria-hidden={hidden.length ? undefined : true}
           className={cn(
             "inline-flex shrink-0 items-center gap-0.5 rounded-md px-1 text-[10px] font-black leading-4",
@@ -517,7 +519,7 @@ export function DishCard({
         top: layout === "list" ? "0.25rem" : "0.5rem",
       }}
     >
-      <Icon name="flame" size={11} /> {en ? "Popular" : "الأكثر طلباً"}
+      <Icon name="flame" size={11} /> {en ? L("Popular") : "الأكثر طلباً"}
     </span>
   ) : null;
   const surface: CSSProperties = {
