@@ -5,6 +5,8 @@
  * (وهي نفسها قائمة الاتحاد الأوروبي الأربعة عشر). `id` ثابت ولا يتغيّر — هو ما
  * يُخزَّن في عمود `dishes.allergens` (text[]).
  */
+import { L } from "./menuLang";
+
 export type Allergen = {
   /** يُخزَّن في قاعدة البيانات — لا تغيّره. */
   id: string;
@@ -91,7 +93,8 @@ export function displayAllergens(
     seen.add(key);
     out.push(
       known
-        ? { key: known.id, label: en ? known.en : known.ar, emoji: known.emoji }
+        ? // بلغة الزبون: الإنجليزية مفتاح القاموس (`lib/menuLang.ts`).
+          { key: known.id, label: en ? L(known.en) : known.ar, emoji: known.emoji }
         : { key, label: raw.trim(), emoji: "⚠️" }
     );
   }

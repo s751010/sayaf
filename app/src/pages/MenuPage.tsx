@@ -28,7 +28,7 @@ import {
 } from "@/components/menu/Cart";
 import { CartReview } from "@/components/menu/CartReview";
 import { PickupTicket } from "@/components/menu/PickupTicket";
-import { allergenLabel, buildAllergenIndex, dishName, restaurantTypeLabel } from "@/lib/menuText";
+import { allergenLabel, allergensTextLabel, buildAllergenIndex, dishName, restaurantTypeLabel, sectionLabel } from "@/lib/menuText";
 import { Chip, LangToggle, LAYOUT_CLASS, MenuSheet, sectionReserve } from "@/components/menu/chrome";
 import { SectionHeading, sectionCover } from "@/components/menu/SectionHeading";
 import { inFrame } from "@/lib/useDialog";
@@ -54,8 +54,9 @@ import {
   trackDishView,
   trackMenuView,
   getPopularDishes,
+  reportSilentFailure,
 } from "@/lib/data";
-import { categoryIcon, categoryLabel, parseCategoryOrder, sortCategories } from "@/lib/categories";
+import { categoryIcon, parseCategoryOrder, sortCategories } from "@/lib/categories";
 import { ALLERGENS } from "@/lib/allergens";
 
 import {
@@ -87,6 +88,7 @@ import { categoryId, cn, httpUrl, whatsappUrl } from "@/lib/utils";
 import type { Dish, Menu, Restaurant } from "@/lib/types";
 import { Icon, type IconName } from "@/lib/icons";
 import { menuUrl, slugFromRequest } from "@/lib/menuUrl";
+import { L, hasMenuDict, loadMenuDict, menuDir, menuLangsOf, pickLang, setMenuLang, type MenuLang } from "@/lib/menuLang";
 
 /** «سلس» إلا لمن طلب من نظامه تقليل الحركة — التمرير المتحرّك حركةٌ أيضاً. */
 const scrollBehavior = (): ScrollBehavior =>
@@ -124,11 +126,11 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
   const [state, setState] = useState<LoadState>(
     demo ? { status: "ready", ...demo } : { status: "loading" }
   );
-  // `?lang=en` يفتح المنيو بالإنجليزية (رابط يرسله المطعم لزبائنه الأجانب) —
-  // ويُتجاهل حين لا يفعّل المطعم الإنجليزية (انظر `en` أدناه).
-  const [lang, setLang] = useState<"ar" | "en">(() =>
-    params.get("lang") === "en" ? "en" : "ar"
-  );
+  /**
+   * اختيار الزبون للّغة — `null` = لم يختر بعد، فتُحسم من الرابط (`?lang=ur`)
+   * ثم اختياره السابق ثم لغات جواله (`pickLang`)، بين ما فعّله المطعم وحده.
+   */
+  const [chosenLang, setChosenLang] = useState<MenuLang | null>(null);
   const [search, setSearch] = useState("");
   const [activeCat, setActiveCat] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -462,8 +464,40 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
   // كما ضبطهما الطابع، فلا ينكسر التباين مهما اختار التاجر.
   const pagePattern = season?.pattern ?? design.pattern;
 
-  const en =
-    lang === "en" && (state.status !== "ready" || state.restaurant.english_enabled === true);
+  /**
+   * اللغة المعروضة: ما اختاره الزبون إن كان مفعّلاً عند المطعم، وإلا ما تحسمه
+   * `pickLang`. و`en` تعني «غير العربية» منذ ٢٠٢٦/١٢/٠٤ — كلّ فرعٍ إنجليزيّ
+   * في المنيو يمرّ بـ`L()` فيصير بلغة الزبون (`lib/menuLang.ts`).
+   */
+  const availableLangs = menuLangsOf(state.status === "ready" ? state.restaurant : null);
+  const lang: MenuLang =
+    chosenLang && availableLangs.includes(chosenLang)
+      ? chosenLang
+      : pickLang(availableLangs, {
+          param: params.get("lang"),
+          saved: getItem(K.MENU_LANG),
+          device: typeof navigator !== "undefined" ? navigator.languages : [],
+        });
+  const en = lang !== "ar";
+  // قبل أن يُرسم أيّ ابن: كل `L()` تحته تقرأ هذه اللغة.
+  setMenuLang(lang);
+  const setLang = (l: MenuLang) => {
+    setChosenLang(l);
+    setItem(K.MENU_LANG, l);
+  };
+  // قاموس اللغة يُحمَّل عند أوّل حاجة (`loadMenuDict`) ثم تُعاد الصفحة لترسم
+  // به — وحتى ذلك الحين تظهر النصوص الثابتة بالإنجليزية لحظة.
+  const [, setDictReady] = useState(0);
+  useEffect(() => {
+    if (hasMenuDict(lang)) return;
+    let alive = true;
+    loadMenuDict(lang)
+      .then(() => alive && setDictReady((n) => n + 1))
+      .catch((e) => reportSilentFailure("loadMenuDict", e));
+    return () => {
+      alive = false;
+    };
+  }, [lang]);
 
   /**
    * لغة الصفحة واتجاهها يتبعان المنيو: `<html lang="ar" dir="rtl">` ثابتاً كان
@@ -473,13 +507,13 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
     if (demo || preview) return;
     const root = document.documentElement;
     const prev = { lang: root.lang, dir: root.dir };
-    root.lang = en ? "en" : "ar";
-    root.dir = en ? "ltr" : "rtl";
+    root.lang = lang;
+    root.dir = menuDir(lang);
     return () => {
       root.lang = prev.lang;
       root.dir = prev.dir;
     };
-  }, [en, demo, preview]);
+  }, [lang, demo, preview]);
 
   /**
    * لون شريط المتصفّح وخلفية الصفحة من الطابع: كانا كريميّين ثابتين، فيظهر
@@ -646,7 +680,9 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
     const q = normalizeAr(search);
     const matchesSearch = (d: Dish) =>
       !q ||
-      [d.name, d.name_en, d.description, d.description_en, d.category]
+      // البحث يجد الطبق بأيّ لغةٍ تُرجم إليها — الزبون يكتب بلغته.
+      [d.name, d.name_en, d.description, d.description_en, d.category,
+        ...Object.values(d.i18n ?? {}).flatMap((t) => [t?.name, t?.description])]
         .filter(Boolean)
         .some((s) => normalizeAr(s!).includes(q));
     // الطبق يُخفى إن حمل **صراحةً** أحد ما يتجنّبه الزبون. وبلا قائمة يبقى.
@@ -655,7 +691,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
     const visible = state.dishes.filter((d) => matchesSearch(d) && passesAvoid(d));
     const byCat = new Map<string, Dish[]>();
     for (const d of visible) {
-      const cat = d.category?.trim() || (en ? "Other" : "أخرى");
+      const cat = d.category?.trim() || (en ? L("Other") : "أخرى");
       byCat.set(cat, [...(byCat.get(cat) ?? []), d]);
     }
     // النافد إلى آخر قسمه، والباقي بترتيب التاجر — بعد البحث والاستبعاد لا
@@ -665,7 +701,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
     // لمجرّد أن أول طبق مضاف كان حلوى).
     const order = parseCategoryOrder(state.restaurant.category_order);
     // كلّ الأقسام لا الظاهرة منها: شريط الملصقات الجاري لا يتقلّص والزبون يبحث.
-    const all = new Set(state.dishes.map((d) => d.category?.trim() || (en ? "Other" : "أخرى")));
+    const all = new Set(state.dishes.map((d) => d.category?.trim() || (en ? L("Other") : "أخرى")));
     return {
       // «طبق اليوم» دعوةٌ للطلب — فلا يكونها طبقٌ نفد، ويتقدّم المميّز التالي.
       featured: q || avoid.size > 0 ? [] : visible.filter((d) => d.featured && !isSoldOut(d)),
@@ -868,12 +904,12 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
     restaurant.reviews_enabled !== false &&
       restaurant.google_review_url && {
       icon: "star" as const,
-      label: en ? "Rate us on Google" : "قيّمنا على قوقل",
+      label: en ? L("Rate us on Google") : "قيّمنا على قوقل",
       url: httpUrl(restaurant.google_review_url),
     },
     restaurant.social_maps && {
       icon: "pin" as const,
-      label: en ? "Find us" : "موقعنا",
+      label: en ? L("Find us") : "موقعنا",
       url: httpUrl(restaurant.social_maps),
     },
   ].filter(Boolean) as { icon: IconName; label: string; url: string }[];
@@ -946,7 +982,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
   return (
     <div
       ref={menuRoot}
-      dir={en ? "ltr" : "rtl"}
+      dir={menuDir(lang)}
       // أصناف الخامة: العمق واللمعة والحافة تُشتقّ في CSS من `--m-*` نفسها.
       className={cn("min-h-dvh pb-16", skinClass(design))}
       style={
@@ -1005,7 +1041,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
         >
           <span className="inline-flex items-center gap-1.5">
             <Icon name="warn" size={14} />
-            {en ? "May be out of date — no connection right now" : "قد يكون قديماً — لا اتصال الآن"}
+            {en ? L("May be out of date — no connection right now") : "قد يكون قديماً — لا اتصال الآن"}
           </span>
           <button
             type="button"
@@ -1013,7 +1049,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
             className="m-hit min-h-8 rounded-full px-3 font-black underline underline-offset-2"
             style={{ color: "var(--m-accent-ink, var(--m-accent))" }}
           >
-            {en ? "Retry" : "أعد المحاولة"}
+            {en ? L("Retry") : "أعد المحاولة"}
           </button>
         </div>
       )}
@@ -1037,11 +1073,11 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
           en={en}
           tags={tags}
           // مبدّل اللغة في زاوية الترويسة لا بين الشرائح — حيث يبحث عنه الزبون.
-          corner={restaurant.english_enabled ? <LangToggle lang={lang} onChange={setLang} /> : null}
+          corner={availableLangs.length > 1 ? <LangToggle langs={availableLangs} lang={lang} onChange={setLang} /> : null}
         >
           {table && (
             <span className={pill} style={{ background: "var(--m-accent)", color: "var(--m-on-accent)" }}>
-              <Icon name="tag" size={14} /> {en ? "Table" : "طاولة"} {table}
+              <Icon name="tag" size={14} /> {en ? L("Table") : "طاولة"} {table}
             </span>
           )}
           {/* ساعات العمل: **شريحة واحدة** تحمل الحالة الحيّة وتفتح جدول الأسبوع.
@@ -1058,7 +1094,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
               />
               {live?.label}
               {live?.open && live.until ? (
-                <span style={{ color: "var(--m-muted)" }}>· {en ? "until" : "حتى"} {live.until}</span>
+                <span style={{ color: "var(--m-muted)" }}>· {en ? L("until") : "حتى"} {live.until}</span>
               ) : null}
             </button>
           ) : (
@@ -1143,8 +1179,8 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
               <div
                 className="-my-0.5 flex flex-1 gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 style={{
-                  maskImage: `linear-gradient(to ${en ? "left" : "right"}, transparent 0, #000 28px)`,
-                  WebkitMaskImage: `linear-gradient(to ${en ? "left" : "right"}, transparent 0, #000 28px)`,
+                  maskImage: `linear-gradient(to ${en ? L("left") : "right"}, transparent 0, #000 28px)`,
+                  WebkitMaskImage: `linear-gradient(to ${en ? L("left") : "right"}, transparent 0, #000 28px)`,
                 }}
               >
                 {categories.map((c) => (
@@ -1165,7 +1201,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                     {/* الرمز يرث لون الشريحة عبر `currentColor` — وهذا ما لا
                         يفعله الإيموجي: كان `💛` أصفر فوق كل طابع. */}
                     <Icon name={categoryIcon(c.name)} size={15} />
-                    {categoryLabel(c.name, en)}
+                    {sectionLabel(restaurant, c.name, en)}
                   </a>
                 ))}
               </div>
@@ -1176,8 +1212,8 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onBlur={() => !search && setSearchOpen(false)}
-                  placeholder={en ? "Search…" : "ابحث…"}
-                  aria-label={en ? "Search the menu" : "ابحث في المنيو"}
+                  placeholder={en ? L("Search…") : "ابحث…"}
+                  aria-label={en ? L("Search the menu") : "ابحث في المنيو"}
                   className="min-h-11 w-28 shrink-0 rounded-full border bg-transparent px-3 py-1.5 text-sm sm:w-40"
                   style={{
                     borderColor: "var(--m-border)",
@@ -1188,7 +1224,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
               ) : (
                 <button
                   onClick={() => setSearchOpen(true)}
-                  aria-label={en ? "Search the menu" : "ابحث في المنيو"}
+                  aria-label={en ? L("Search the menu") : "ابحث في المنيو"}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border"
                   style={{ borderColor: "var(--m-border)", color: "var(--m-muted)" }}
                 >
@@ -1201,7 +1237,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
               {allergensInMenu.length > 0 && (
                 <button
                   onClick={() => setAvoidOpen(true)}
-                  aria-label={en ? "Dietary filter" : "استبعاد مسبّبات الحساسية"}
+                  aria-label={en ? L("Dietary filter") : "استبعاد مسبّبات الحساسية"}
                   className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border"
                   style={
                     avoid.size > 0
@@ -1236,7 +1272,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
             >
               <span className="min-w-0 truncate">
                 {en
-                  ? `Hiding dishes with: ${[...avoid].map((id) => allergenLabel(id, en)).join(", ")}`
+                  ? L("Hiding dishes with: {list}", { list: [...avoid].map((id) => allergenLabel(id, en)).join(", ") })
                   : `مخفيّ ما يحتوي: ${[...avoid].map((id) => allergenLabel(id, en)).join("، ")}`}
               </span>
               <button
@@ -1244,7 +1280,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                 className="shrink-0 underline underline-offset-2"
                 style={{ color: "var(--m-accent-ink, var(--m-accent))" }}
               >
-                {en ? "Clear" : "إلغاء"}
+                {en ? L("Clear") : "إلغاء"}
               </button>
             </div>
           )}
@@ -1263,10 +1299,10 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
               <p className="mt-2 text-sm font-bold" style={{ color: "var(--m-text)" }}>
                 {search
                   ? en
-                    ? "No results for your search."
+                    ? L("No results for your search.")
                     : "لا نتائج لبحثك."
                   : en
-                    ? "No items available yet."
+                    ? L("No items available yet.")
                     : "لا توجد أصناف متاحة حالياً."}
               </p>
               {search && (
@@ -1278,7 +1314,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                   className="mt-3 rounded-full px-4 py-1.5 text-xs font-black"
                   style={{ background: "var(--m-accent)", color: "var(--m-on-accent)" }}
                 >
-                  {en ? "Clear search" : "امسح البحث"}
+                  {en ? L("Clear search") : "امسح البحث"}
                 </button>
               )}
             </div>
@@ -1294,7 +1330,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                 style={{ scrollMarginTop: `${navHeight + 12}px` }}
               >
                 <SectionHeading
-                  name={categoryLabel(cat.name, en)}
+                  name={sectionLabel(restaurant, cat.name, en)}
                   style={design.heading}
                   index={ci}
                   icon={categoryIcon(cat.name)}
@@ -1328,7 +1364,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                       />
                       {canAdd(d) && (
                         <AddToCartButton
-                          label={en ? `Add ${dishName(d, en)}` : `أضِف ${d.name}`}
+                          label={en ? L("Add {name}", { name: dishName(d, en) }) : `أضِف ${d.name}`}
                           onAdd={(from) => {
                             cart.add(d.id);
                             skinMotion.added(from?.parentElement ?? null);
@@ -1378,11 +1414,11 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                     style={{ color: "var(--m-text)" }}
                   >
                     <Icon name="warn" size={15} />
-                    {en ? "Allergen guide" : "دليل مسببات الحساسية"}
+                    {en ? L("Allergen guide") : "دليل مسببات الحساسية"}
                   </span>
                   <span className="mt-0.5 block text-xs" style={{ color: "var(--m-muted)" }}>
                     {en
-                      ? `${allergenIndex.length} allergens across the menu`
+                      ? L("{n} allergens across the menu", { n: allergenIndex.length })
                       : `${allergenIndex.length} مسبباً في هذا المنيو — اعرف أي طبق يحتويه`}
                   </span>
                 </span>
@@ -1413,7 +1449,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                 </p>
               )}
               {restaurant.phone && <p dir="ltr">📞 {restaurant.phone}</p>}
-              {restaurant.allergens_text && <p>⚠️ {restaurant.allergens_text}</p>}
+              {restaurant.allergens_text && <p>⚠️ {allergensTextLabel(restaurant, en)}</p>}
               {/* أرقام غربية و«%» — نفس اتفاقية formatPrice ونِسب التحليلات،
                   وتتفادى إعادة ترتيب «٪» داخل نص RTL. */}
               {/* عبارات الهيئة على المنيو الرقمي كما على المطبوع (`PrintMenu`):
@@ -1422,7 +1458,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
               {state.dishes.some((d) => d.calories != null) && (
                 <p className="font-bold" style={{ color: "var(--m-text)" }}>
                   {en
-                    ? `Adults need on average ${DAILY_KCAL.toLocaleString("en-US")} calories a day.`
+                    ? L("Adults need on average {n} calories a day.", { n: DAILY_KCAL.toLocaleString("en-US") })
                     : `يحتاج البالغ في المتوسّط إلى ${DAILY_KCAL.toLocaleString("ar-SA-u-nu-latn")} سعرة حرارية يومياً.`}
                 </p>
               )}
@@ -1434,7 +1470,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
               {state.dishes.some((d) => (d.caffeine_mg ?? 0) > 0) && (
                 <p className="font-bold" style={{ color: "var(--m-text)" }}>
                   {en
-                    ? `Maximum daily caffeine for adults is ${DAILY_CAFFEINE_MAX_MG} mg.`
+                    ? L("Maximum daily caffeine for adults is {n} mg.", { n: DAILY_CAFFEINE_MAX_MG })
                     : `الحدّ الأعلى اليومي من الكافيين للبالغ ${DAILY_CAFFEINE_MAX_MG} ملغم.`}
                 </p>
               )}
@@ -1459,17 +1495,17 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
               {chargesVatOnTop(restaurant.prices_include_vat, restaurant.vat_number) ? (
                 <p>
                   {en
-                    ? "Prices exclude 15% VAT — it is added at checkout."
+                    ? L("Prices exclude 15% VAT — it is added at checkout.")
                     : "الأسعار غير شاملة ضريبة القيمة المضافة (تُضاف 15% عند الدفع)."}
                 </p>
               ) : (
                 isVatNumber(restaurant.vat_number) && (
-                  <p>{en ? "All prices include 15% VAT." : "جميع الأسعار شاملة ضريبة القيمة المضافة 15%."}</p>
+                  <p>{en ? L("All prices include 15% VAT.") : "جميع الأسعار شاملة ضريبة القيمة المضافة 15%."}</p>
                 )
               )}
               {restaurant.vat_number && (
                 <p>
-                  {en ? "VAT number" : "الرقم الضريبي"}:{" "}
+                  {en ? L("VAT number") : "الرقم الضريبي"}:{" "}
                   <span dir="ltr">{restaurant.vat_number}</span>
                 </p>
               )}
@@ -1496,7 +1532,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
       {showTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior() })}
-          aria-label={en ? "Back to top" : "العودة لأعلى"}
+          aria-label={en ? L("Back to top") : "العودة لأعلى"}
           className={cn(
             "fixed end-5 z-40 flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105",
             // الشريط يظهر متى فُتحت السلّة ولو فارغة — كان الشرط `cart.count`
@@ -1527,13 +1563,13 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
 
       {avoidOpen && (
         <MenuSheet
-          title={en ? "Dietary filter" : "استبعاد مسبّبات الحساسية"}
+          title={en ? L("Dietary filter") : "استبعاد مسبّبات الحساسية"}
           onClose={() => setAvoidOpen(false)}
         >
           <div className="flex flex-col gap-3">
             <p className="text-xs leading-relaxed" style={{ color: "var(--m-muted)" }}>
               {en
-                ? "We hide dishes the restaurant marked as containing these. A dish with no allergen data stays visible — missing data isn't proof it's free of them."
+                ? L("We hide dishes the restaurant marked as containing these. A dish with no allergen data stays visible — missing data isn't proof it's free of them.")
                 : "نُخفي ما وسمه المطعم بأنه يحتوي عليها. والطبق الذي لم يسجّل المطعم حساسياته يبقى ظاهراً — غياب البيانات ليس إثبات خلوّ، فتأكّد بالسؤال."}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -1575,14 +1611,14 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                 className="text-xs font-bold underline underline-offset-2"
                 style={{ color: "var(--m-muted)" }}
               >
-                {en ? "Clear all" : "إلغاء الكل"}
+                {en ? L("Clear all") : "إلغاء الكل"}
               </button>
               <button
                 onClick={() => setAvoidOpen(false)}
                 className="min-h-11 rounded-full px-5 text-sm font-black"
                 style={{ background: "var(--m-accent)", color: "var(--m-on-accent)" }}
               >
-                {en ? "Show results" : "اعرض النتائج"}
+                {en ? L("Show results") : "اعرض النتائج"}
               </button>
             </div>
           </div>
@@ -1590,7 +1626,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
       )}
 
       {cartOpen && (
-        <MenuSheet title={en ? "Your order" : "طلبك"} onClose={() => setCartOpen(false)}>
+        <MenuSheet title={en ? L("Your order") : "طلبك"} onClose={() => setCartOpen(false)}>
           <CartReview
             cart={cart}
             dishById={orderable}
@@ -1624,7 +1660,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
 
       {hoursOpen && (
         <MenuSheet
-          title={en ? "Opening hours" : "ساعات العمل"}
+          title={en ? L("Opening hours") : "ساعات العمل"}
           onClose={() => setHoursOpen(false)}
         >
           {/* ملخّص الأسبوع انتقل إلى هنا من شريحة ثانية كانت تزدحم في الترويسة. */}
@@ -1654,32 +1690,32 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                   }}
                 >
                   <span className="font-bold">
-                    {en ? d.en : d.ar}
+                    {en ? L(d.en) : d.ar}
                     {isToday && (
-                      <span style={{ color: "var(--m-accent-ink, var(--m-accent))" }}> · {en ? "today" : "اليوم"}</span>
+                      <span style={{ color: "var(--m-accent-ink, var(--m-accent))" }}> · {en ? L("today") : "اليوم"}</span>
                     )}
                   </span>
                   <span dir="ltr" style={{ color: day.open ? "var(--m-text)" : "var(--m-muted)" }}>
-                    {day.open ? `${day.from} – ${day.to}` : en ? "Closed" : "إجازة"}
+                    {day.open ? `${day.from} – ${day.to}` : en ? L("Closed") : "إجازة"}
                   </span>
                 </li>
               );
             })}
           </ul>
           <p className="mt-3 text-center text-xs" style={{ color: "var(--m-muted)" }}>
-            {en ? "Riyadh time" : "بتوقيت الرياض"}
+            {en ? L("Riyadh time") : "بتوقيت الرياض"}
           </p>
         </MenuSheet>
       )}
 
       {allergensOpen && (
         <MenuSheet
-          title={en ? "Allergen guide" : "دليل مسببات الحساسية"}
+          title={en ? L("Allergen guide") : "دليل مسببات الحساسية"}
           onClose={() => setAllergensOpen(false)}
         >
           <p className="mb-3 text-xs leading-relaxed" style={{ color: "var(--m-muted)" }}>
             {en
-              ? "Allergens declared by the restaurant for each dish. If you have a severe allergy, please tell the staff."
+              ? L("Allergens declared by the restaurant for each dish. If you have a severe allergy, please tell the staff.")
               : "المسببات كما أعلنها المطعم لكل طبق. إن كانت حساسيتك شديدة فأخبر موظف المطعم قبل الطلب."}
           </p>
           <ul className="flex flex-col gap-2">
@@ -1693,7 +1729,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                   {a.emoji} {a.label}
                   <span className="font-normal" style={{ color: "var(--m-muted)" }}>
                     {" "}
-                    · {a.dishes.length} {en ? "dishes" : "طبقاً"}
+                    · {a.dishes.length} {en ? L("dishes") : "طبقاً"}
                   </span>
                 </p>
                 <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--m-muted)" }}>
@@ -1704,7 +1740,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
           </ul>
           {restaurant.allergens_text && (
             <p className="mt-4 text-center text-xs" style={{ color: "var(--m-muted)" }}>
-              ⚠️ {restaurant.allergens_text}
+              ⚠️ {allergensTextLabel(restaurant, en)}
             </p>
           )}
         </MenuSheet>

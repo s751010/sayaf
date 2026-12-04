@@ -53,6 +53,8 @@ const PUBLIC_RESTAURANT_COLS = [
   "whatsapp_orders_enabled",
   // بكسلات التتبّع — يقرؤها المتصفح ليحقنها في صفحة المنيو (§15).
   "meta_pixel_id", "ga_measurement_id", "snap_pixel_id", "created_at",
+  // الترجمة التلقائية (٢٠٢٦/١٢/٠٤) — مُنحا لـanon في `20261204_menu_i18n.sql`.
+  "menu_languages", "i18n",
 ].join(",");
 
 /**
@@ -76,6 +78,8 @@ const PUBLIC_DISH_COLS = [
   "emoji", "image", "featured", "available", "sort_order", "views", "calories",
   "sodium_mg", "caffeine_mg", "burn_minutes", "is_high_sodium", "sfda_compliant",
   "allergens", "name_en", "description_en", "options", "created_at",
+  // الترجمة التلقائية (٢٠٢٦/١٢/٠٤) — مُنح لـanon في `20261204_menu_i18n.sql`.
+  "i18n",
 ].join(",");
 
 /**
@@ -548,6 +552,11 @@ export type RestaurantSettingsPayload = {
   social_snapchat: string | null;
   social_maps: string | null;
   english_enabled: boolean;
+  /**
+   * لغات المنيو الإضافية — القاعدة (أ): عمود ⇐ `types.ts` ⇐ هنا ⇐ بطاقة
+   * «لغات المنيو» (`MenuLanguagesCard` عبر `saveMenuLanguages`).
+   */
+  menu_languages: string[];
   loyalty_enabled: boolean;
   loyalty_goal: number | null;
   loyalty_reward: string | null;
@@ -596,6 +605,7 @@ export async function updateRestaurantFields(
     headers: { Prefer: "return=minimal" },
     body: patch,
   });
+  if ("allergens_text" in patch) menuTextChanged(id);
 }
 
 /**
@@ -1281,6 +1291,20 @@ export type DishPayload = {
  * استخدم `computedNutrition()` في lib/nutrition.ts لعرضها للتاجر بدل طلبها.
  */
 
+
+/* ── الترجمة التلقائية: إشعارٌ بعد كل كتابة نصٍّ يراه الزبون ─────────── */
+
+/**
+ * يُنادى بعد كل كتابةٍ تغيّر نصاً يراه الزبون (اسم طبق · وصف · إضافات · قسم ·
+ * نصّ الحساسية). تسجّله `lib/translate.ts` فيؤجّل ترجمةً واحدة (`menu-translate`).
+ * حقنٌ لا استيراد: `translate.ts` تستورد من هنا، فاستيرادها هنا دائرة.
+ * `null` = المطعم المفتوح في اللوحة (تعرفه `translate.ts`).
+ */
+let menuTextChanged: (restaurantId: string | null) => void = () => {};
+export function onMenuTextChanged(fn: (restaurantId: string | null) => void): void {
+  menuTextChanged = fn;
+}
+
 export async function createDish(
   payload: DishPayload,
   refs: { menu_id: string; restaurant_id: string; user_id: string; sort_order?: number }
@@ -1289,6 +1313,7 @@ export async function createDish(
     method: "POST",
     body: { ...payload, ...refs, views: 0 },
   });
+  menuTextChanged(refs.restaurant_id);
   return rows[0];
 }
 
@@ -1316,6 +1341,7 @@ export async function createDishes(
     const rows = await rest<Dish[]>("dishes", { method: "POST", body });
     created.push(...rows);
   }
+  menuTextChanged(refs.restaurant_id);
   return created;
 }
 
@@ -1325,6 +1351,7 @@ export async function updateDish(id: string, payload: DishPayload & { menu_id: s
     headers: { Prefer: "return=minimal" },
     body: payload,
   });
+  menuTextChanged(null);
 }
 
 /**
@@ -1457,6 +1484,7 @@ export async function renameCategory(
     `dishes?restaurant_id=eq.${restaurantId}&category=eq.${encodeURIComponent(from)}`,
     { method: "PATCH", headers: { Prefer: "return=minimal" }, body: { category: to } }
   );
+  menuTextChanged(restaurantId);
 }
 
 /** ترتيب التصنيفات — عمود نصّي مستقل عن whitelist الإعدادات. */
@@ -1747,5 +1775,18 @@ export async function deleteStaffPin(restaurantId: string): Promise<void> {
   await rest(`staff_pins?restaurant_id=eq.${restaurantId}`, {
     method: "DELETE",
     headers: { Prefer: "return=minimal" },
+  });
+}
+
+/**
+ * ترجمة طبقٍ عدّلها التاجر بيده — خارج `DishPayload` عمداً كـ`image`
+ * (القاعدة هـ): تُكتب من «الترجمات» في محرّر الطبق، والمترجم يكتب العمود
+ * نفسه من الحافة. حملُها في كل حفظ طبقٍ كان سيدهس ترجمةً وصلت للتوّ.
+ */
+export async function updateDishI18n(id: string, i18n: Record<string, unknown>): Promise<void> {
+  await rest(`dishes?id=eq.${id}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: { i18n },
   });
 }

@@ -128,6 +128,8 @@ app/src/
     LayoutOptions.tsx   خيارات شكل عرض الأطباق ورسمها — لصفحتَي التصميم والقوائم معاً
     ImageUploader.tsx   رفع صورة واحدة (يستورد الضغط من lib/image)
     BulkImages.tsx      رفع صور متعدد + ربط كل صورة بطبقها
+    MenuLanguagesCard.tsx «لغات المنيو» في الإعدادات: اختيار اللغات · كم طبقاً تُرجم بكل لغة · «ترجم الآن»
+    DishTranslations.tsx «الترجمات» في محرّر الطبق: الطبق بكل لغة بحالته، والتصحيح يُحفظ يدوياً (`manual`)
     PhotoRun.tsx        «صوّر أطباقك»: طبقٌ طبق بالكاميرا (`capture`)، كلّ صورة تُحفظ فور رفعها، والطابور الأهمّ فالأهمّ (`lib/photoRun.ts`)
     DishImport.tsx      استيراد أصناف (لصق نص أو CSV) + جدول مراجعة
     StarterMenu.tsx     قائمة بداية جاهزة حسب نوع المطعم
@@ -188,7 +190,10 @@ app/src/
     pixels.ts           حقن بكسلات التتبّع في صفحة المنيو (§15)
     apiKeys.ts          توليد مفاتيح API في المتصفح + هاشها (§14)
     menuUrl.ts          واجهة مُنمَّطة لـshared/menu-url.mjs — **كل رابط منيو منها**
-    menuText.ts         نصوص المنيو بلغة الزبون — **مصدر واحد** لاسم الطبق ووصفه
+    menuText.ts         نصوص المنيو بلغة الزبون — **مصدر واحد** لاسم الطبق ووصفه وإضافاته وقسمه (`dishName` · `dishDesc` · `optionLabel` · `sectionLabel`): لغته ⇐ الإنجليزية ⇐ العربية
+    menuLang.ts         لغات المنيو العشر (`LANG_INFO`: الاسم بلغتها · الاتجاه · المحلّية) · `pickLang` (الرابط ⇐ اختيار الزبون ⇐ لغة الجوال، بين ما فعّله المطعم) · `L()`: **كل فرعٍ إنجليزيّ في المنيو يمرّ بها** فيصير بلغة الزبون — `en` في المنيو تعني «غير العربية» منذ ٢٠٢٦/١٢/٠٤
+    menuLangDict/<l>.ts قاموس النصوص الثابتة لكل لغة، مفتاحه الإنجليزية — يُحمَّل عند الطلب (`loadMenuDict`)؛ و`menu-lang.test.ts` يُسقط أيّ `L("…")` جديد بلا ترجمته في الثماني
+    i18nSrc.ts translate.ts بصمة العربي (نظير الحافة) · نداء `menu-translate` مؤجّلاً بعد كل حفظ نصٍّ يراه الزبون (`onMenuTextChanged` في `data.ts`) وحفظ اللغات
     billing.ts          مفاتيح التحصيل + بدء الاشتراك — **المحلّل الوحيد** لها
     legal.ts            هويّة المنشأة (`LEGAL`) وجملة الضريبة وخصم السنوي — **مصدر واحد** لكل نصّ نظامي
     arabic.ts           `normalizeAr` — توحيد الكتابة للبحث (قهوه=قهوة · حمّص=حمص)
@@ -265,7 +270,8 @@ Project ref: `wxrukupcyfypnqnotmxv` (اسمه «claudmenu» · سنغافورة)
 `founder-admin` · `moyasar-webhook` · `notify-support` ·
 `payments` · `paylink-create` · `paylink-webhook` ·
 `paylink-order-create` · `order-verify` (§13) · `api` (§14) ·
-`webhook-dispatch` (§16) · `billing-admin` · `menu-scan` (قراءة المنيو من صورة).
+`webhook-dispatch` (§16) · `billing-admin` · `menu-scan` (قراءة المنيو من صورة) ·
+`menu-translate` (الترجمة التلقائية — Gemini بمفتاح `menu-scan` نفسه، يترجم المتغيّر وحده ببصمة النصّ).
 
 > ⚠️ **صُحّح ٢٠٢٦/٠٩/١١**: كان هذا السطر يعدّ `dynamic-task` بين الحيّة ويقول
 > إن `ai-proxy` «موجودة ولم تُعد الواجهة تستدعيها» — بينما الفقرة بعده بأربعة
@@ -317,7 +323,8 @@ Project ref: `wxrukupcyfypnqnotmxv` (اسمه «claudmenu» · سنغافورة)
 يضيع عند النقل التالي) ·
 `founder_overview` · `founder_merchants` · `founder_funnel` ·
 `founder_revenue_monthly` · `founder_revenue_orphans` · `founder_health`
-(لوحة المؤسس، انظر §11) · `api_rate_hit` (حدّ معدّل الـAPI، انظر §14).
+(لوحة المؤسس، انظر §11) · `api_rate_hit` (حدّ معدّل الـAPI، انظر §14) ·
+`apply_dish_i18n` (كتابة ترجمات الأطباق دفعةً — لـservice_role وحده، تناديها `menu-translate`).
 
 **`is_founder()` صارت `SECURITY DEFINER`** لتقرأ `founder_email()` المحجوبة عن
 `anon` و`authenticated`. لا تُرجعها إلى SQL عادية إلا مع منح EXECUTE على
@@ -359,6 +366,15 @@ Project ref: `wxrukupcyfypnqnotmxv` (اسمه «claudmenu» · سنغافورة)
   `[{items:[{id,…}]}]` لا يكتبه أحد، فكان **كل** طلب بإضافة يُرفض.)
 - `dishes.allergens` → `text[]` بمعرّفات `lib/allergens.ts` (مع مرادفات عربية
   للصفوف القديمة).
+- **الترجمة التلقائية (٢٠٢٦/١٢/٠٤)** — التاجر يكتب بالعربية وحدها:
+  `restaurants.menu_languages` → `text[]` من `en ur hi bn tl id tr fr zh` (قيدٌ في
+  القاعدة؛ العربية ضمنية) · `dishes.i18n` → `{"<lang>": {name, description,
+  options[], src, manual?}}` · `restaurants.i18n` → `{"<lang>": {categories:
+  {"<عربي>": "<ترجمة>"}, allergens_text, allergens_src}}`. **`src` بصمة العربي**
+  (`lib/i18nSrc.ts` ⟷ `_shared/i18n-src.ts`، `menu-lang.test.ts` يحرس تطابقهما):
+  تغيّر العربي ⇐ يُعاد الطبق وحده. و`manual` تصحيح التاجر — لا يُكتب فوقه ما
+  دام العربي لم يتغيّر. `name_en`/`description_en` القديمان باقيان ويُقرآن
+  إنجليزيةً احتياطاً (`menuText.dishName`).
 
 ---
 
@@ -437,6 +453,7 @@ cd app && npm run typecheck
 | `dishes.available` | `toggleDishAvailability` | مفتاح سريع في القائمة |
 | `dishes.price` | `updateDishPrice` | يُعدَّل من صفّ القائمة مباشرة |
 | `restaurants.online_payment_enabled` | `updateOnlinePayment` | يُحفظ من بطاقة «الدفع الإلكتروني» مع بيانات البوابة |
+| `dishes.i18n` | `updateDishI18n` | تكتبه `menu-translate` من الحافة، ويصحّحه التاجر من «الترجمات» في المحرّر — حملُه في كل حفظ طبقٍ كان سيدهس ترجمةً وصلت للتوّ |
 | `dishes.calories` · `sodium_mg` · `caffeine_mg` · `allergens` | `updateDishNutrition` | تُكتب من الحاسبة في شاشة الامتثال بلا فورم الطبق — **وهي في `DishPayload` أيضاً**: هذه الدالّة لا تُخرجها منه، بل تكتب الأربعة وحدها (§26) |
 
 ---
@@ -451,6 +468,7 @@ cd app && npm run typecheck
 | `cm2_theme` | localStorage | الوضع — `dark` وحدها تُغيّر شيئاً (الفاتح أساس) |
 | `cm_fsecret` | sessionStorage | سر المؤسس الاحتياطي — **لا يُضمَّن في الكود أبداً** (§10) |
 | `cm2_chunk_reload` | sessionStorage | وقت آخر تحديثٍ تلقائيّ بعد قطعةٍ قديمة — يمنع حلقة تحديث (`lib/chunkReload.ts`) |
+| `cm2_menu_lang` | localStorage | لغة المنيو التي اختارها الزبون آخر مرّة (`lib/menuLang.ts`) |
 | `cm_table` | sessionStorage | رقم الطاولة من `?table=` |
 | `cm_staff` | sessionStorage | رمز الكاشير + slug مطعمه (لا يبقى على جهاز مشترك) |
 | `cm2_loyalty_<id>` | localStorage | بطاقة ولاء الزبون محلياً |

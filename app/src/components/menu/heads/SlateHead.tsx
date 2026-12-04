@@ -17,6 +17,7 @@ import { restaurantTypeLabel } from "@/lib/menuText";
 import { Corner, type HeadProps } from "../SkinHeads";
 import { LogoMark } from "../LogoMark";
 import type { SkinHeadingProps } from "./DukkanHead";
+import { L } from "@/lib/menuLang";
 
 const display: CSSProperties = { fontFamily: "var(--m-display, var(--m-font))" };
 
@@ -116,7 +117,7 @@ export function SlateHead({ restaurant, en, corner, children }: HeadProps) {
       <Corner className="top-7">{corner}</Corner>
       <div className="relative px-6 pb-4 pt-9 text-center">
         <p className="m-sl-hello m-sl-chalked text-[1.5rem] font-bold leading-[1.4]" style={display}>
-          {en ? "~ Welcome ~" : "~ أهلاً بكم ~"}
+          {en ? L("~ Welcome ~") : "~ أهلاً بكم ~"}
         </p>
         <div className="relative mx-auto mt-1 aspect-[300/150] w-full max-w-[19rem]">
           <Doodles />

@@ -10,6 +10,7 @@ import { mFont } from "@/components/menu/chrome";
 import { getLoyaltyCustomer, joinLoyalty, reportSilentFailure } from "@/lib/data";
 import { getJSON, setJSON } from "@/lib/storage";
 import type { LoyaltyCustomer, Restaurant } from "@/lib/types";
+import { L } from "@/lib/menuLang";
 
 type LocalCard = { id: string; name: string };
 
@@ -36,8 +37,8 @@ export function LoyaltyCard({ restaurant, en }: { restaurant: Restaurant; en: bo
   const stamps = customer?.stamps ?? 0;
 
   async function join() {
-    if (!name.trim()) return setMsg(en ? "Enter your name" : "أدخل اسمك");
-    if (!phone.trim()) return setMsg(en ? "Enter your phone" : "أدخل رقم جوالك");
+    if (!name.trim()) return setMsg(en ? L("Enter your name") : "أدخل اسمك");
+    if (!phone.trim()) return setMsg(en ? L("Enter your phone") : "أدخل رقم جوالك");
     setBusy(true);
     setMsg("");
     try {
@@ -51,7 +52,7 @@ export function LoyaltyCard({ restaurant, en }: { restaurant: Restaurant; en: bo
       setCard(local);
       setCustomer(c);
     } catch {
-      setMsg(en ? "Couldn't join. Try again." : "تعذّر الانضمام. حاول مجدداً.");
+      setMsg(en ? L("Couldn't join. Try again.") : "تعذّر الانضمام. حاول مجدداً.");
     } finally {
       setBusy(false);
     }
@@ -67,11 +68,11 @@ export function LoyaltyCard({ restaurant, en }: { restaurant: Restaurant; en: bo
       }}
     >
       <p className="text-center font-black" style={{ color: "var(--m-text)", ...mFont }}>
-        💛 {en ? "Loyalty Card" : "بطاقة الولاء"}
+        💛 {en ? L("Loyalty Card") : "بطاقة الولاء"}
       </p>
       <p className="mt-1 text-center text-xs" style={{ color: "var(--m-muted)" }}>
         {en
-          ? `${goal} visits → ${restaurant.loyalty_reward ?? "a reward"}`
+          ? L("{n} visits → {reward}", { n: goal, reward: restaurant.loyalty_reward ?? L("a reward") })
           : `${goal} زيارات → ${restaurant.loyalty_reward ?? "مكافأة"}`}
       </p>
 
@@ -80,14 +81,14 @@ export function LoyaltyCard({ restaurant, en }: { restaurant: Restaurant; en: bo
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={en ? "Your name" : "اسمك"}
+            placeholder={en ? L("Your name") : "اسمك"}
             className="min-h-11 rounded-xl border bg-transparent px-3.5 py-2.5 text-sm"
             style={{ borderColor: "var(--m-border)", color: "var(--m-text)" }}
           />
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, ""))}
-            placeholder={en ? "Phone number" : "رقم الجوال"}
+            placeholder={en ? L("Phone number") : "رقم الجوال"}
             dir="ltr"
             inputMode="tel"
             className="min-h-11 rounded-xl border bg-transparent px-3.5 py-2.5 text-sm"
@@ -96,10 +97,10 @@ export function LoyaltyCard({ restaurant, en }: { restaurant: Restaurant; en: bo
           {/* الموافقة صريحة في نصّ الزرّ نفسه: «انضم» بعد هذا السطر هي الموافقة. */}
           <p className="text-[11px] leading-relaxed" style={{ color: "var(--m-muted)" }}>
             {en
-              ? "By joining, you agree this restaurant keeps your name and mobile to track your stamps. Ask the restaurant anytime to delete them. "
+              ? L("By joining, you agree this restaurant keeps your name and mobile to track your stamps. Ask the restaurant anytime to delete them. ")
               : "بانضمامك توافق أن يحفظ المطعم اسمك وجوالك لتتبّع أختامك، ولك أن تطلب منه حذفها متى شئت. "}
             <Link to="/privacy" className="underline underline-offset-2">
-              {en ? "Privacy" : "الخصوصية"}
+              {en ? L("Privacy") : "الخصوصية"}
             </Link>
           </p>
           {msg && (
@@ -113,7 +114,7 @@ export function LoyaltyCard({ restaurant, en }: { restaurant: Restaurant; en: bo
             className="min-h-11 rounded-xl py-2.5 text-sm font-black disabled:opacity-50"
             style={{ background: "var(--m-accent)", color: "var(--m-on-accent)" }}
           >
-            {busy ? "…" : en ? "Join now" : "انضم الآن"}
+            {busy ? "…" : en ? L("Join now") : "انضم الآن"}
           </button>
         </div>
       ) : (
@@ -136,21 +137,21 @@ export function LoyaltyCard({ restaurant, en }: { restaurant: Restaurant; en: bo
           <p className="mt-3 text-center text-xs" style={{ color: "var(--m-muted)" }}>
             {stamps >= goal
               ? en
-                ? "🎉 Reward unlocked! Show this to the staff."
+                ? L("🎉 Reward unlocked! Show this to the staff.")
                 : "🎉 استحققت المكافأة! أرِ هذه البطاقة لموظف المطعم."
               : en
-                ? `${goal - stamps} visits left — staff stamps your card on each visit.`
+                ? L("{n} visits left — staff stamps your card on each visit.", { n: goal - stamps })
                 : `باقي ${goal - stamps} زيارة — الموظف يختم بطاقتك عند كل زيارة.`}
           </p>
           <p className="mt-2 text-center text-xs" style={{ color: "var(--m-muted)" }}>
-            {en ? "Card holder:" : "صاحب البطاقة:"} {card.name}
+            {en ? L("Card holder:") : "صاحب البطاقة:"} {card.name}
           </p>
           {/* رمز البطاقة: صفحة الكاشير تقول «اطلب منه رمز بطاقته من صفحة المنيو»
               — وكانت البطاقة هنا لا تعرضه، فالرمز موجودٌ في القاعدة ولا يراه
               صاحبه. وهو أسرع للكاشير من البحث بالاسم بين متشابهين. */}
           {customer?.card_code && (
             <p className="mt-2 text-center text-xs" style={{ color: "var(--m-muted)" }}>
-              {en ? "Card code:" : "رمز بطاقتك:"}{" "}
+              {en ? L("Card code:") : "رمز بطاقتك:"}{" "}
               <span
                 dir="ltr"
                 className="rounded-md border px-2 py-0.5 font-mono text-sm font-black tracking-widest"

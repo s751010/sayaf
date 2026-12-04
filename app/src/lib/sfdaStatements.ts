@@ -25,6 +25,7 @@
  * خالص: لا شبكة ولا React — يحرسه `sfda-statements.test.ts`.
  */
 import { isHighSodium } from "./nutrition";
+import { L } from "./menuLang";
 
 export type Statement = { readonly ar: string; readonly en: string };
 
@@ -45,7 +46,7 @@ export const MORE_INFO_STATEMENT: Statement = {
 };
 
 export function statementText(s: Statement, en: boolean): string {
-  return en ? s.en : s.ar;
+  return en ? L(s.en) : s.ar;
 }
 
 type SodiumLike = { sodium_mg?: number | null };

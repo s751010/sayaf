@@ -17,6 +17,7 @@ import { restaurantTypeLabel } from "@/lib/menuText";
 import { Corner, type HeadProps } from "../SkinHeads";
 import { LogoMark } from "../LogoMark";
 import type { SkinHeadingProps } from "./DukkanHead";
+import { L } from "@/lib/menuLang";
 
 const display: CSSProperties = { fontFamily: "var(--m-display, var(--m-font))" };
 
@@ -112,7 +113,7 @@ export function InviteHead({ restaurant, en, corner, children }: HeadProps) {
             />
           </span>
         </div>
-        <p className="m-iv-kicker mt-4 text-[11px] font-bold">{en ? "M E N U" : "قـــائـمـة الـطـعــام"}</p>
+        <p className="m-iv-kicker mt-4 text-[11px] font-bold">{en ? L("M E N U") : "قـــائـمـة الـطـعــام"}</p>
         <h1 className="m-title mt-1 text-[2.6rem] font-bold leading-[1.6]" style={{ ...display, color: "var(--m-text)" }}>
           {restaurant.name}
         </h1>

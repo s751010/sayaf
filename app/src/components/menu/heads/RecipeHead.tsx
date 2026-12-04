@@ -15,6 +15,7 @@ import { restaurantTypeLabel } from "@/lib/menuText";
 import { Corner, type HeadProps } from "../SkinHeads";
 import { LogoMark } from "../LogoMark";
 import type { SkinHeadingProps } from "./DukkanHead";
+import { L } from "@/lib/menuLang";
 
 const display: CSSProperties = { fontFamily: "var(--m-display, var(--m-font))" };
 
@@ -63,7 +64,7 @@ export function RecipeHead({ restaurant, en, corner, children }: HeadProps) {
         <div className="m-rc-card relative px-4 pb-5 pt-9 text-center">
           <span aria-hidden="true" className="m-rc-pin absolute left-1/2 top-[-18px] block h-11 w-5 -translate-x-1/2" />
           <p className="m-rc-kicker text-[1.15rem] leading-none" style={display}>
-            {en ? "from our kitchen" : "من مطبخنا"}
+            {en ? L("from our kitchen") : "من مطبخنا"}
           </p>
           <span className="m-rc-ring mx-auto mt-3 block h-[4.6rem] w-[4.6rem] rounded-full p-[5px]">
             <LogoMark

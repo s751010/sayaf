@@ -20,6 +20,7 @@ import { vatAddedOnTop } from "@/lib/vat";
 import { isVatNumber } from "@/lib/legal";
 import { Icon, type IconName } from "@/lib/icons";
 import { LoyaltyProgress } from "@/components/menu/LoyaltyProgress";
+import { L } from "@/lib/menuLang";
 
 /** الحالات كما يقرؤها الزبون — لا أسماء تقنية. */
 const STATUS_VIEW: Record<
@@ -83,7 +84,7 @@ export function TicketStub({
   return (
     <div className="m-o-card m-o-stub px-4 pb-5 pt-5 text-center">
       <p className="text-xs font-bold" style={{ color: "var(--m-muted)" }}>
-        {en ? "Your pickup number" : "رقم استلامك"}
+        {en ? L("Your pickup number") : "رقم استلامك"}
       </p>
       <p
         className={`m-o-title m-o-num mt-1 font-black leading-none ${size === "xl" ? "text-7xl" : "text-6xl"}`}
@@ -122,9 +123,9 @@ export function ReviewNudge({ url, en }: { url: string; en: boolean }) {
         <Icon name="star" size={18} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="m-o-title block text-sm font-black">{en ? "Enjoyed it?" : "عجبك طلبك؟"}</span>
+        <span className="m-o-title block text-sm font-black">{en ? L("Enjoyed it?") : "عجبك طلبك؟"}</span>
         <span className="block text-xs" style={{ color: "var(--m-muted)" }}>
-          {en ? "Rate us on Google — it takes a minute." : "قيّمنا على قوقل — دقيقة من وقتك تفرق معنا."}
+          {en ? L("Rate us on Google — it takes a minute.") : "قيّمنا على قوقل — دقيقة من وقتك تفرق معنا."}
         </span>
       </span>
       <span className="shrink-0" style={{ color: "var(--m-muted)" }}>
@@ -223,17 +224,17 @@ export function PickupTicket({
         </span>
         <div className="min-w-0 flex-1">
           <p className="m-o-title text-sm font-black" style={{ color: "var(--m-text)" }}>
-            {en ? "Payment cancelled" : "أُلغيت عملية الدفع"}
+            {en ? L("Payment cancelled") : "أُلغيت عملية الدفع"}
           </p>
           <p className="mt-0.5 text-xs leading-relaxed" style={{ color: "var(--m-muted)" }}>
             {en
-              ? "Your order is still here — you can pay whenever you're ready."
+              ? L("Your order is still here — you can pay whenever you're ready.")
               : "طلبك ما زال موجوداً — تقدر تدفع متى ما جهزت."}
           </p>
         </div>
         <button
           onClick={onDismiss}
-          aria-label={en ? "Dismiss" : "إخفاء"}
+          aria-label={en ? L("Dismiss") : "إخفاء"}
           className="flex h-9 w-9 shrink-0 items-center justify-center"
           style={{ color: "var(--m-muted)" }}
         >
@@ -247,10 +248,10 @@ export function PickupTicket({
     return (
       <div className="m-o-card anim-fade-up mx-auto mt-5 max-w-md px-4 py-5 text-center">
         <p className="m-o-title text-sm font-bold" style={{ color: "var(--m-text)" }}>
-          {en ? "Confirming your payment…" : "نؤكّد دفعتك…"}
+          {en ? L("Confirming your payment…") : "نؤكّد دفعتك…"}
         </p>
         <p className="mt-1 text-xs" style={{ color: "var(--m-muted)" }}>
-          {en ? "This takes a few seconds." : "ثوانٍ قليلة، لا تغلق الصفحة."}
+          {en ? L("This takes a few seconds.") : "ثوانٍ قليلة، لا تغلق الصفحة."}
         </p>
       </div>
     );
@@ -260,15 +261,15 @@ export function PickupTicket({
     return (
       <div className="m-o-card anim-fade-up mx-auto mt-5 max-w-md px-4 py-4 text-center">
         <p className="m-o-title text-sm font-bold" style={{ color: "var(--m-text)" }}>
-          {en ? "Couldn't confirm the order" : "تعذّر تأكيد الطلب"}
+          {en ? L("Couldn't confirm the order") : "تعذّر تأكيد الطلب"}
         </p>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--m-muted)" }}>
           {en
-            ? "If you were charged, show this screen to the staff — your payment is recorded."
+            ? L("If you were charged, show this screen to the staff — your payment is recorded.")
             : "إن خُصم المبلغ فأرِ هذه الشاشة للموظف — دفعتك مسجّلة عندنا."}
         </p>
         <button onClick={onDismiss} className="mt-3 min-h-10 text-xs underline" style={{ color: "var(--m-muted)" }}>
-          {en ? "Dismiss" : "إخفاء"}
+          {en ? L("Dismiss") : "إخفاء"}
         </button>
       </div>
     );
@@ -293,10 +294,10 @@ export function PickupTicket({
             </span>
             <div className="min-w-0 flex-1">
               <p className="m-o-title text-sm font-black" style={{ color: "var(--m-text)" }}>
-                {en ? view.en : view.ar}
+                {en ? L(view.en) : view.ar}
               </p>
               <p className="text-xs" style={{ color: "var(--m-muted)" }}>
-                {en ? view.hint_en : view.hint_ar}
+                {en ? L(view.hint_en) : view.hint_ar}
               </p>
             </div>
           </div>
@@ -319,14 +320,14 @@ export function PickupTicket({
 
           {vatAdded > 0 && (
             <div className="mt-3 flex items-baseline justify-between text-xs" style={{ color: "var(--m-muted)" }}>
-              <span>{en ? "VAT (15%)" : "ضريبة القيمة المضافة ١٥٪"}</span>
+              <span>{en ? L("VAT (15%)") : "ضريبة القيمة المضافة ١٥٪"}</span>
               <span className="m-o-num">{formatMoney(vatAdded, en)}</span>
             </div>
           )}
 
           <div className="m-o-total mt-3 flex items-baseline justify-between pt-3">
             <span className="m-o-title text-sm font-black" style={{ color: "var(--m-text)" }}>
-              {en ? "Total" : "الإجمالي"}
+              {en ? L("Total") : "الإجمالي"}
             </span>
             <span className="m-o-num text-sm font-black" style={{ color: "var(--m-text)" }}>
               {formatMoney(order.total, en)}
@@ -340,10 +341,10 @@ export function PickupTicket({
             <p className="mt-1 text-[11px]" style={{ color: "var(--m-muted)" }}>
               {vatAdded > 0
                 ? en
-                  ? "Prices exclude VAT — added above"
+                  ? L("Prices exclude VAT — added above")
                   : "الأسعار غير شاملة — أُضيفت الضريبة أعلاه"
                 : en
-                  ? "VAT (15%) included"
+                  ? L("VAT (15%) included")
                   : "شامل ضريبة القيمة المضافة ١٥٪"}
             </p>
           )}
@@ -355,11 +356,11 @@ export function PickupTicket({
             href={`/o/${orderId}`}
             className="m-o-ghost mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 py-2.5 text-sm font-black"
           >
-            <Icon name="link" size={15} /> {en ? "Track my order" : "تابع طلبك — احفظ الرابط"}
+            <Icon name="link" size={15} /> {en ? L("Track my order") : "تابع طلبك — احفظ الرابط"}
           </a>
 
           <button onClick={onDismiss} className="mt-1 min-h-10 w-full text-xs underline" style={{ color: "var(--m-muted)" }}>
-            {en ? "Back to menu" : "العودة للمنيو"}
+            {en ? L("Back to menu") : "العودة للمنيو"}
           </button>
         </div>
       </div>

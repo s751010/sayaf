@@ -37,6 +37,7 @@ import { SupportBox } from "@/components/SupportBox";
 import { PaymentSettingsCard } from "@/components/PaymentSettingsCard";
 import { ApiKeysCard } from "@/components/ApiKeysCard";
 import { WebhooksCard } from "@/components/WebhooksCard";
+import { MenuLanguagesCard } from "@/components/MenuLanguagesCard";
 import { changeSlug, updateRestaurantFields, type RestaurantSettingsPayload } from "@/lib/data";
 import { STARTER_TYPES } from "@/lib/starterMenus";
 import { cn, normalizeDigits, strOrNull } from "@/lib/utils";
@@ -191,7 +192,6 @@ export default function Settings() {
     address: restaurant.address ?? "",
     working_hours: restaurant.working_hours ?? "",
     allergens_text: restaurant.allergens_text ?? "",
-    english_enabled: restaurant.english_enabled ?? false,
     google_review_url: restaurant.google_review_url ?? "",
     // `!== false` لا `?? true`: الصفوف القديمة تحمل null والافتراضي في القاعدة
     // true، فمن لم يلمس المفتاح قطّ يبقى زرّه ظاهراً كما اعتاد.
@@ -352,25 +352,10 @@ export default function Settings() {
                 placeholder="أطباقنا قد تحتوي مكسرات أو جلوتين…"
               />
             </Field>
-            <div className="flex items-center justify-between rounded-xl border border-line bg-panel2 px-4 py-3 sm:col-span-2">
-              <div>
-                <p className="inline-flex items-center gap-2 text-sm font-bold text-ink">
-          <Icon name="link" size={17} className="shrink-0 text-gold" />{" "}
-          منيو ثنائي اللغة (عربي/إنجليزي)</p>
-                <p className="text-xs text-faint">
-                  يُظهر مبدّل اللغة للزبون — أضف الأسماء الإنجليزية داخل كل طبق.
-                </p>
-              </div>
-              <Switch
-                checked={f.english_enabled}
-                onChange={(v) => set("english_enabled", v)}
-                label="ثنائي اللغة"
-              />
-            </div>
           </div>
           <SaveRow
             id="identity"
-            keys={["name", "type", "phone", "address", "working_hours", "allergens_text", "english_enabled"]}
+            keys={["name", "type", "phone", "address", "working_hours", "allergens_text"]}
             patch={() => ({
               name: f.name.trim(),
               type: strOrNull(f.type),
@@ -378,8 +363,16 @@ export default function Settings() {
               address: strOrNull(f.address),
               working_hours: strOrNull(f.working_hours),
               allergens_text: strOrNull(f.allergens_text),
-              english_enabled: f.english_enabled,
             })}
+          />
+        </CollapsibleCard>
+
+        {/* اللغات خرجت من «هويّة المطعم» (٢٠٢٦/١٢/٠٤): كانت مفتاح «ثنائي اللغة»
+            والتاجر يكتب الإنجليزية بيده في كل طبق. الآن يختار لغاته وتُترجم وحدها. */}
+        <CollapsibleCard title="🌐 لغات المنيو" subtitle="اكتب بالعربي — ونترجم منيوك لعشر لغات تلقائياً">
+          <MenuLanguagesCard
+            restaurant={restaurant}
+            onSaved={(patch) => setRestaurant({ ...restaurant, ...patch })}
           />
         </CollapsibleCard>
 

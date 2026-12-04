@@ -9,12 +9,14 @@
  *
  * كلّها تُلوَّن بمتغيّرات `--m-*` (ثيم القائمة) لا بألوان اللوحة.
  */
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { type CardReserve } from "@/components/menu/DishCard";
 import type { DishLayout } from "@/lib/themes";
 import { useDialog } from "@/lib/useDialog";
 import { Icon } from "@/lib/icons";
 import type { Dish } from "@/lib/types";
+import { LANG_INFO, type MenuLang } from "@/lib/menuLang";
+import { dishDesc } from "@/lib/menuText";
 
 export const mFont: CSSProperties = { fontFamily: "var(--m-font)" };
 
@@ -58,30 +60,100 @@ export function Chip({ children, onClick, href }: { children: ReactNode; onClick
  * يُلمس فوقه وتحته (`menu-skins.css`). ولا `overflow-hidden` على الإطار — كان
  * سيقصّ ذلك الامتداد؛ فالزرّان يستديران عند طرفيهما بأنفسهما بدلاً منه.
  */
-export function LangToggle({ lang, onChange }: { lang: "ar" | "en"; onChange: (l: "ar" | "en") => void }) {
+/** الاسم القصير على زرّ اللغة — حرفان أو كلمة قصيرة بلغتها. */
+const SHORT: Record<MenuLang, string> = {
+  ar: "ع", en: "EN", ur: "اردو", hi: "हिं", bn: "বাং", tl: "FIL", id: "ID", tr: "TR", fr: "FR", zh: "中文",
+};
+
+/**
+ * مبدّل لغة المنيو.
+ *
+ * لغتان: زرّان متجاوران كما كان («ع | EN»). أكثر: زرٌّ واحد بلغة الزبون الحالية
+ * يفتح قائمة — كلّ لغةٍ مكتوبةٌ **بلغتها** (اردو · हिन्दी · বাংলা): من لا يقرأ
+ * العربية ولا الإنجليزية يجد اسم لغته كما يعرفه.
+ */
+export function LangToggle({
+  langs,
+  lang,
+  onChange,
+}: {
+  langs: readonly MenuLang[];
+  lang: MenuLang;
+  onChange: (l: MenuLang) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = {
+    background: "color-mix(in srgb, var(--m-bg) 86%, transparent)",
+    boxShadow: "0 0 0 1px var(--m-border), 0 8px 18px -10px rgba(0,0,0,.45)",
+    backdropFilter: "blur(10px)",
+    WebkitBackdropFilter: "blur(10px)",
+  } as const;
+
+  if (langs.length <= 2) {
+    return (
+      <div role="group" aria-label="اللغة / Language" className="m-lang inline-flex h-9 rounded-full text-[13px] font-bold" style={box}>
+        {langs.map((l) => (
+          <button
+            key={l}
+            onClick={() => onChange(l)}
+            aria-pressed={lang === l}
+            aria-label={LANG_INFO[l].native}
+            className="m-hit min-w-11 px-3 transition-colors first:rounded-s-full last:rounded-e-full"
+            style={lang === l ? { background: "var(--m-accent)", color: "var(--m-on-accent)" } : { color: "var(--m-text)" }}
+          >
+            {SHORT[l]}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
   return (
-    <div
-      role="group"
-      aria-label="اللغة / Language"
-      className="m-lang inline-flex h-9 rounded-full text-[13px] font-bold"
-      style={{
-        background: "color-mix(in srgb, var(--m-bg) 86%, transparent)",
-        boxShadow: "0 0 0 1px var(--m-border), 0 8px 18px -10px rgba(0,0,0,.45)",
-        backdropFilter: "blur(10px)",
-        WebkitBackdropFilter: "blur(10px)",
-      }}
-    >
-      {(["ar", "en"] as const).map((l) => (
-        <button
-          key={l}
-          onClick={() => onChange(l)}
-          aria-pressed={lang === l}
-          className="m-hit min-w-11 px-3 transition-colors first:rounded-s-full last:rounded-e-full"
-          style={lang === l ? { background: "var(--m-accent)", color: "var(--m-on-accent)" } : { color: "var(--m-text)" }}
-        >
-          {l === "ar" ? "ع" : "EN"}
-        </button>
-      ))}
+    <div className="m-lang relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-label={`اللغة / Language: ${LANG_INFO[lang].native}`}
+        className="m-hit inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold"
+        style={{ ...box, color: "var(--m-text)" }}
+      >
+        <span aria-hidden="true">🌐</span>
+        {SHORT[lang]}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden="true" />
+          <ul
+            role="listbox"
+            aria-label="اللغة / Language"
+            className="absolute end-0 top-11 z-50 max-h-[70vh] min-w-44 overflow-y-auto rounded-2xl p-1.5"
+            // سطحٌ معتم كلوح `MenuSheet` (`--m-bg-2`): `--m-surface` شفّافٌ في
+            // طوابع كثيرة فيظهر الشعار من تحت القائمة.
+            style={{ backgroundColor: "var(--m-bg-2, var(--m-bg))", boxShadow: "0 0 0 1px var(--m-border), 0 18px 40px -18px rgba(0,0,0,.55)" }}
+          >
+            {langs.map((l) => (
+              <li key={l}>
+                <button
+                  role="option"
+                  aria-selected={lang === l}
+                  dir={LANG_INFO[l].dir}
+                  lang={l}
+                  onClick={() => {
+                    onChange(l);
+                    setOpen(false);
+                  }}
+                  className="m-hit flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-start text-sm font-bold"
+                  style={lang === l ? { background: "var(--m-accent)", color: "var(--m-on-accent)" } : { color: "var(--m-text)" }}
+                >
+                  {LANG_INFO[l].native}
+                  {lang === l && <span aria-hidden="true">✓</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
@@ -163,7 +235,7 @@ export function MenuSheet({
 export function sectionReserve(dishes: Dish[], en: boolean): CardReserve {
   return {
     desc: dishes.some((d) =>
-      (en && d.description_en ? d.description_en : d.description)?.trim()
+      dishDesc(d, en)?.trim()
     ),
     meta: dishes.some((d) => d.calories != null || !!d.allergens?.length),
   };

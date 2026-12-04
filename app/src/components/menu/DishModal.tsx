@@ -14,12 +14,13 @@ import { DishArtwork } from "@/components/menu/DishArtwork";
 import { unitPrice, type Cart } from "@/components/menu/Cart";
 import { parseOptions } from "@/lib/options";
 import { displayAllergens } from "@/lib/allergens";
-import { dishDesc, dishName } from "@/lib/menuText";
+import { dishDesc, dishName, optionLabel } from "@/lib/menuText";
 import { formatPrice } from "@/lib/utils";
 import { Icon, type IconName } from "@/lib/icons";
 import type { Dish } from "@/lib/types";
 import { isSoldOut, soldOutLabel } from "@/lib/soldOut";
 import { isHighSodium } from "@/lib/nutrition";
+import { L } from "@/lib/menuLang";
 
 /**
  * هذه هي نقطة الإضافة الوحيدة التي تسمح باختيار الإضافات — زرّ «＋» على البطاقة
@@ -58,10 +59,10 @@ export function DishModal({
   const orderable = sellable && !soldOut;
   const allergens = displayAllergens(dish.allergens, en);
   const nutrition = [
-    dish.calories != null && { label: en ? "Calories" : "سعرات", value: dish.calories, icon: "flame" },
-    dish.sodium_mg != null && { label: en ? "Sodium" : "صوديوم", value: `${dish.sodium_mg} ${en ? "mg" : "ملغم"}`, icon: "salt" },
-    dish.caffeine_mg != null && { label: en ? "Caffeine" : "كافيين", value: `${dish.caffeine_mg} ${en ? "mg" : "ملغم"}`, icon: "cup" },
-    dish.burn_minutes != null && { label: en ? "Burn (walk)" : "دقائق حرق", value: `${dish.burn_minutes} ${en ? "min" : "د"}`, icon: "clock" },
+    dish.calories != null && { label: en ? L("Calories") : "سعرات", value: dish.calories, icon: "flame" },
+    dish.sodium_mg != null && { label: en ? L("Sodium") : "صوديوم", value: `${dish.sodium_mg} ${en ? L("mg") : "ملغم"}`, icon: "salt" },
+    dish.caffeine_mg != null && { label: en ? L("Caffeine") : "كافيين", value: `${dish.caffeine_mg} ${en ? L("mg") : "ملغم"}`, icon: "cup" },
+    dish.burn_minutes != null && { label: en ? L("Burn (walk)") : "دقائق حرق", value: `${dish.burn_minutes} ${en ? L("min") : "د"}`, icon: "clock" },
   ].filter(Boolean) as { label: string; value: string | number; icon: IconName }[];
 
   return (
@@ -100,7 +101,7 @@ export function DishModal({
             نافذة بلا مخرج مرئي تحبس من لا يعرف العُرف. */}
         <button
           onClick={onClose}
-          aria-label={en ? "Close" : "إغلاق"}
+          aria-label={en ? L("Close") : "إغلاق"}
           className="absolute end-3 top-3 flex h-11 w-11 items-center justify-center rounded-full shadow-md"
           style={{ background: "var(--m-bg-2)", color: "var(--m-text)" }}
         >
@@ -118,7 +119,7 @@ export function DishModal({
                   <span style={{ color: "var(--m-accent-ink, var(--m-accent))" }}>
                     <Icon name="flame" size={12} />
                   </span>
-                  {en ? "Popular" : "الأكثر طلباً"}
+                  {en ? L("Popular") : "الأكثر طلباً"}
                 </span>
               )}
             </h3>
@@ -165,14 +166,14 @@ export function DishModal({
               <span className="shrink-0" style={{ color: "var(--m-accent-ink, var(--m-accent))" }}>
                 <Icon name="warn" size={15} />
               </span>
-              {en ? "High in sodium" : "غني بالصوديوم"}
+              {en ? L("High in sodium") : "غني بالصوديوم"}
             </p>
           )}
 
           {allergens.length > 0 && (
             <div className="mt-3">
               <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold" style={{ color: "var(--m-muted)" }}>
-                <Icon name="warn" size={13} /> {en ? "Allergens" : "مسببات الحساسية"}
+                <Icon name="warn" size={13} /> {en ? L("Allergens") : "مسببات الحساسية"}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {allergens.map((a) => (
@@ -187,7 +188,7 @@ export function DishModal({
           {options.length > 0 && (
             <div className="mt-4">
               <p className="mb-1.5 text-xs font-bold" style={{ color: "var(--m-muted)" }}>
-                {en ? "Options" : "الخيارات والإضافات"}
+                {en ? L("Options") : "الخيارات والإضافات"}
               </p>
               <div className="flex flex-col gap-1.5">
                 {options.map((o, i) => {
@@ -204,13 +205,13 @@ export function DishModal({
                             {on && <Icon name="check" size={13} />}
                           </span>
                         )}
-                        <span className="min-w-0">{o.name}</span>
+                        <span className="min-w-0">{optionLabel(dish, i, en) ?? o.name}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {/* سعرات الإضافة بجانبها — كما تطلب الهيئة للإضافات الجانبية. */}
                         {o.kcal != null && o.kcal > 0 && (
                           <span className="text-xs" style={{ color: "var(--m-muted)" }}>
-                            <span className="m-o-num">{o.kcal}</span> {en ? "kcal" : "سعرة"}
+                            <span className="m-o-num">{o.kcal}</span> {en ? L("kcal") : "سعرة"}
                           </span>
                         )}
                         {/* «+0 ر.س» ضجيج: إضافة بلا سعر (حار، بلا بصل) اسمها يكفي. */}
@@ -253,7 +254,7 @@ export function DishModal({
               <Icon name="check" size={13} />
               {/* ⚠️ «مُعلنة» لا «متوافقة مع الهيئة»: اكتمال السعرات والصوديوم شرطٌ
                   من شروطها لا شهادةٌ منها، والمسؤولية النظامية على المنشأة. */}
-              {en ? "Nutrition declared by the restaurant" : "القيم الغذائية مُعلنة من المطعم"}
+              {en ? L("Nutrition declared by the restaurant") : "القيم الغذائية مُعلنة من المطعم"}
             </p>
           )}
 
@@ -262,7 +263,7 @@ export function DishModal({
               <div className="m-o-step flex shrink-0 items-center">
                 <button
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  aria-label={en ? "Decrease" : "إنقاص"}
+                  aria-label={en ? L("Decrease") : "إنقاص"}
                   disabled={qty === 1}
                   className="flex h-11 w-11 items-center justify-center disabled:opacity-40"
                   style={{ color: "var(--m-text)" }}
@@ -274,7 +275,7 @@ export function DishModal({
                 </span>
                 <button
                   onClick={() => setQty((q) => Math.min(99, q + 1))}
-                  aria-label={en ? "Increase" : "زيادة"}
+                  aria-label={en ? L("Increase") : "زيادة"}
                   className="flex h-11 w-11 items-center justify-center"
                   style={{ color: "var(--m-text)" }}
                 >
@@ -288,7 +289,7 @@ export function DishModal({
                 }}
                 className="m-o-cta flex min-h-12 flex-1 items-center justify-between gap-2 px-4 py-2.5 text-sm font-black"
               >
-                <span>{en ? "Add to order" : "أضِف للطلب"}</span>
+                <span>{en ? L("Add to order") : "أضِف للطلب"}</span>
                 <span dir="ltr" className="m-o-num">
                   {formatPrice(unitPrice(dish, picked) * qty)} {en ? "SAR" : "ر.س"}
                 </span>
@@ -310,7 +311,7 @@ export function DishModal({
               onClick={onClose}
               className="m-o-ghost mt-5 min-h-12 w-full py-2.5 text-sm font-black"
             >
-              {en ? "Close" : "إغلاق"}
+              {en ? L("Close") : "إغلاق"}
             </button>
           )}
         </div>

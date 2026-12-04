@@ -22,6 +22,7 @@ import { InsightTabs } from "./Tabs";
 import { Icon, DishGlyph } from "@/lib/icons";
 import { menuUrl } from "@/lib/menuUrl";
 import { deltaOf } from "@/lib/weeklyReport";
+import { menuLangsOf } from "@/lib/menuLang";
 
 const DOW_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const RANGE_DAYS = 30;
@@ -485,10 +486,10 @@ function AnalyticsInner() {
               {/* المبدّل لا يظهر للزبون إلا مع «ثنائي اللغة» — فبدونه نسبةٌ ١٠٠٪
                   عربية ليست قياساً بل نتيجة الإعداد، وعرضها يوهم بأن لا أحد يحتاج
                   الإنجليزية. */}
-              {!restaurant.english_enabled ? (
+              {menuLangsOf(restaurant).length < 2 ? (
                 <p className="text-xs leading-relaxed text-faint">
-                  منيوك بالعربية وحدها. فعّل «ثنائي اللغة» من الإعدادات، فتعرف هنا كم صنفاً يُفتح
-                  بالإنجليزية.
+                  منيوك بالعربية وحدها. فعّل لغات من «الإعدادات ⇐ لغات المنيو» ونترجمه تلقائياً، فتعرف
+                  هنا كم صنفاً يُفتح بغير العربية.
                 </p>
               ) : stats.langSplit.ar + stats.langSplit.en === 0 ? (
                 <p className="text-xs text-faint">لا بيانات بعد.</p>

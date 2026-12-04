@@ -11,8 +11,9 @@ const src = (p: string) => readFileSync(resolve(__dirname, "../src", p), "utf8")
 describe("السلّة: حقلا الاسم والجوال (البند ٧)", () => {
   const s = src("components/menu/CartReview.tsx");
   it("كلٌّ داخل `<label>` مرئي — لا placeholder وحده", () => {
-    expect(s).toMatch(/<label[^>]*>\s*\{en \? "Your name" : "اسمك"\}\s*<input/);
-    expect(s).toMatch(/<label[^>]*>\s*\{en \? "Mobile" : "جوالك"\}\s*<input/);
+    // ‏`L()` تعيد النصّ بلغة الزبون (٢٠٢٦/١٢/٠٤) — والعنوان المرئي باقٍ.
+    expect(s).toMatch(/<label[^>]*>\s*\{en \? L\("Your name"\) : "اسمك"\}\s*<input/);
+    expect(s).toMatch(/<label[^>]*>\s*\{en \? L\("Mobile"\) : "جوالك"\}\s*<input/);
   });
   it("‏`autocomplete` و`inputmode`", () => {
     expect(s).toContain('autoComplete="name"');

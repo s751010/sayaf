@@ -64,6 +64,8 @@ import { SabahHeading } from "./heads/SabahHead";
 import { RecipeHeading } from "./heads/RecipeHead";
 import { FatlaHeading } from "./heads/FatlaHead";
 import { AsirHeading } from "./heads/AsirHead";
+import { L } from "@/lib/menuLang";
+import { dishName } from "@/lib/menuText";
 
 /** خطّ العناوين — يسقط إلى خطّ النصّ لكل طابع لا يذكر `--m-display` (§18). */
 const dFont: CSSProperties = { fontFamily: "var(--m-display, var(--m-font))" };
@@ -87,12 +89,12 @@ export function sectionCover(dishes: Dish[], en: boolean): SectionCover | null {
   const shown = dishes.filter((x) => !isSoldOut(x));
   const d = shown.find((x) => x.featured && x.image?.trim()) ?? shown.find((x) => x.image?.trim());
   if (!d?.image) return null;
-  return { src: d.image, caption: en && d.name_en ? d.name_en : d.name };
+  return { src: d.image, caption: dishName(d, en) };
 }
 
 /** «5 أصناف» بقاعدة العدد العربية: واحد · مثنّى · ٣–١٠ جمع · ١١+ مفردٌ منصوب. */
 export function itemsLabel(n: number, en: boolean): string {
-  if (en) return n === 1 ? "1 item" : `${n} items`;
+  if (en) return n === 1 ? L("1 item") : L("{n} items", { n });
   if (n === 1) return "صنف واحد";
   if (n === 2) return "صنفان";
   if (n <= 10) return `${n} أصناف`;
@@ -288,7 +290,7 @@ export function SectionHeading({
           <figure className="m-opener mt-5">
             <CoverImg src={photo.src} onError={onError} className="aspect-[21/9]" />
             <figcaption className="mt-2.5 text-[12px]" style={muted}>
-              {en ? "Pictured: " : "في الصورة: "}
+              {en ? L("Pictured: ") : "في الصورة: "}
               {photo.caption}
             </figcaption>
           </figure>
