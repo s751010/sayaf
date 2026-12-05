@@ -38,6 +38,11 @@ describe("languageSplit", () => {
     expect(languageSplit(rows)).toEqual({ ar: 6, en: 4 });
   });
 
+  it("كل لغةٍ باسمها — الأردية لا تُعدّ عربية", () => {
+    const rows = [row({ dish_id: "d1", lang: "ur", views: 3 }), row({ dish_id: "d2", lang: "en", views: 2 })];
+    expect(languageSplit(rows)).toEqual({ ar: 0, ur: 3, en: 2 });
+  });
+
   it("تحترم نطاق التاريخ", () => {
     const rows = [row({ dish_id: "d1", lang: "en", date: "2026-09-01" }), row({ dish_id: "d1", lang: "en" })];
     expect(languageSplit(rows, new Set(["2026-10-20"]))).toEqual({ ar: 0, en: 1 });
@@ -61,7 +66,7 @@ describe("buildInsights", () => {
   it("الترجمة الناقصة تظهر حين يقرأ زبائن بالإنجليزية", () => {
     const rows = [...views, row({ dish_id: "k", lang: "en", views: 5 })];
     const out = buildInsights([dish({ id: "k", name: "كبسة" })], rows, restaurant({ english_enabled: true }));
-    const gap = out.find((i) => i.id === "english-gaps");
+    const gap = out.find((i) => i.id === "translation-gaps");
     expect(gap?.text).toContain("«كبسة»");
   });
 
@@ -71,10 +76,19 @@ describe("buildInsights", () => {
     expect(out.some((i) => i.id.startsWith("english"))).toBe(false);
   });
 
+  it("الترجمة التلقائية تُعدّ ترجمة — والأردية تُفحص كالإنجليزية", () => {
+    const rows = [...views, row({ dish_id: "k", lang: "ur", views: 5 }), row({ dish_id: "k", lang: "en", views: 2, hour: 9 })];
+    const r = restaurant({ english_enabled: true, menu_languages: ["en", "ur"] } as Partial<Restaurant>);
+    const done = dish({ id: "k", name: "كبسة", i18n: { en: { name: "Kabsa" }, ur: { name: "کبسہ" } } } as Partial<Dish>);
+    expect(buildInsights([done], rows, r).some((i) => i.id === "translation-gaps")).toBe(false);
+    const half = dish({ id: "k", name: "كبسة", i18n: { en: { name: "Kabsa" } } } as Partial<Dish>);
+    expect(buildInsights([half], rows, r).find((i) => i.id === "translation-gaps")?.text).toContain("«كبسة»");
+  });
+
   it("ولا حين الصنف المفتوح مترجَم", () => {
     const rows = [...views, row({ dish_id: "k", lang: "en", views: 5 })];
     const out = buildInsights([dish({ id: "k", name_en: "Kabsa" })], rows, restaurant({ english_enabled: true }));
-    expect(out.some((i) => i.id === "english-gaps")).toBe(false);
+    expect(out.some((i) => i.id === "translation-gaps")).toBe(false);
   });
 
   it("ولا يُقترح صنفٌ لم يفتحه قارئ إنجليزي — مهما فتحه العرب", () => {
@@ -86,7 +100,7 @@ describe("buildInsights", () => {
     ];
     const dishes = [dish({ id: "m", name: "مندي" }), dish({ id: "k", name: "كبسة", name_en: "Kabsa" })];
     const out = buildInsights(dishes, rows, restaurant({ english_enabled: true }));
-    expect(out.some((i) => i.id === "english-gaps")).toBe(false);
+    expect(out.some((i) => i.id === "translation-gaps")).toBe(false);
   });
 
   it("ويبدأ بالصنف الأكثر فتحاً بالإنجليزية لا بالأكثر فتحاً عموماً", () => {
@@ -97,8 +111,8 @@ describe("buildInsights", () => {
       row({ dish_id: "f", lang: "en", views: 6 }),
     ];
     const dishes = [dish({ id: "m", name: "مندي" }), dish({ id: "f", name: "فول" })];
-    const gap = buildInsights(dishes, rows, restaurant({ english_enabled: true })).find((i) => i.id === "english-gaps");
-    expect(gap?.text).toMatch(/^7 فتحاً بالإنجليزية، و2 /);
-    expect(gap?.text).toContain("ابدأ بـ«فول»");
+    const gap = buildInsights(dishes, rows, restaurant({ english_enabled: true })).find((i) => i.id === "translation-gaps");
+    expect(gap?.text).toMatch(/^7 فتحاً بغير العربية، و2 /);
+    expect(gap?.text).toContain("أوّلها «فول»");
   });
 });

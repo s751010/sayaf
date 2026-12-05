@@ -38,11 +38,6 @@ export function unlockAudio(): void {
   if (c && c.state === "suspended") void c.resume().catch(() => {});
 }
 
-/** هل يُسمع الجرس الآن فعلاً؟ — `false` حتى أوّل لمسة بعد التحميل. */
-export function audioReady(): boolean {
-  return ctx?.state === "running";
-}
-
 export function chime(): void {
   try {
     const c = context();

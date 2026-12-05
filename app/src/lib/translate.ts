@@ -67,6 +67,20 @@ export function scheduleTranslation(restaurantId: string | null | undefined, del
 }
 
 /**
+ * لحاقٌ عند فتح اللوحة — مرّة لكل مطعم في الجلسة.
+ *
+ * بلا هذا يبقى طبقٌ أُضيف قبل تفعيل اللغة، أو فشلت ترجمته مرّة، بلا ترجمة
+ * حتى يعدّله التاجر أو يجد «ترجم الآن» — وهو لا يعرف أنه ناقص. والنداء رخيص
+ * حين لا شيء ناقص: الدالّة تقارن البصمات ولا تنادي النموذج.
+ */
+const caughtUp = new Set<string>();
+export function catchUpTranslation(restaurantId: string): void {
+  if (caughtUp.has(restaurantId) || noLangs.has(restaurantId)) return;
+  caughtUp.add(restaurantId);
+  scheduleTranslation(restaurantId, 5000);
+}
+
+/**
  * يحفظ لغات المنيو. و`english_enabled` يُضبط معها للتوافق: نسخٌ قديمة من
  * الواجهة ما زالت مفتوحة عند زبائن تقرؤه.
  */

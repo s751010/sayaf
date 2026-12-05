@@ -38,7 +38,6 @@ const KNOWN_MISSING: Record<string, string> = {
   founder_email: `${BASELINE}؛ بريد المؤسّس — مصدر \`is_founder()\` و٤٨ سياسة RLS`,
   // ── المنيو العامّ ──
   is_menu_published: `${BASELINE}؛ قفل النشر (§21)`,
-  track_view: `${BASELINE}؛ عدّاد المشاهدة بالساعة — هجرة \`analytics_hourly_upsert\` الحيّة`,
   increment_dish_views: `${BASELINE}؛ مشاهدات الطبق الذرّية`,
   popular_dishes: `${BASELINE}؛ «الأكثر طلباً» في المنيو (§13)`,
   // ── اللوحة ووضع الكاشير ──

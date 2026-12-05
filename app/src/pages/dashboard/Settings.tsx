@@ -19,6 +19,7 @@
  * - **بطاقة الولاء** ⇐ صفحة «الولاء»: كانت **مكرّرة** هنا وهناك بحقول قد
  *   تتعارض، والتعليق في `Loyalty.tsx` يقول صراحةً إن التفعيل موطنه تلك الصفحة.
  */
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
   Button,
@@ -516,8 +517,11 @@ export default function Settings() {
         >
           {!restaurant.online_payment_enabled && (
             <p className="mb-3 rounded-xl border border-line bg-bg-2 px-3.5 py-2.5 text-xs leading-relaxed text-faint">
-              اربط بوابة الدفع أولاً من صفحة «الاشتراك والفوترة» ← بطاقة «الدفع
-              الإلكتروني». بدونها لا تظهر السلّة لزبائنك.
+              اربط بوابة الدفع أولاً من بطاقة{" "}
+              <a href="#payment-gateway" className="font-bold text-gold underline-offset-2 hover:underline">
+                «الدفع الإلكتروني» أسفل هذه الصفحة
+              </a>
+              . بدونها لا تظهر السلّة لزبائنك.
             </p>
           )}
 
@@ -707,7 +711,7 @@ export default function Settings() {
         يشرح للتاجر لماذا لا يراها بدل أن يربط بوّابته ثم يكتشف أن زبونه
         لا يستطيع الدفع.
       */}
-      <div className="mt-5">
+      <div id="payment-gateway" className="mt-5 scroll-mt-24">
         <FeatureGate
           feature="onlinePayment"
           title="الدفع الإلكتروني يُفتح بالاشتراك"
@@ -740,7 +744,10 @@ export default function Settings() {
       {/* ما انتقل — سطر واحد يمنع البحث عمّا لم يعد هنا. */}
       <p className={cn("mt-6 text-center text-xs text-faint")}>
         الشعار والغلاف والزينة الموسمية في <b className="text-dim">التصميم</b> ·
-        بطاقة الولاء في <b className="text-dim">التحليلات ← الولاء</b>
+        بطاقة الولاء في <b className="text-dim">التحليلات ← الولاء</b> ·{" "}
+        <Link to="/help" target="_blank" className="font-bold text-gold hover:underline">
+          المساعدة والأسئلة الشائعة
+        </Link>
       </p>
     </div>
   );

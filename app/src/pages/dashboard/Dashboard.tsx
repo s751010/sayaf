@@ -55,7 +55,7 @@ import { getRestaurantById, logAudit } from "@/lib/founder";
 import { STARTER_TYPES } from "@/lib/starterMenus";
 import { buildDashboardNav, isNavActive, splitMobileNav, type NavItem } from "@/lib/nav";
 import { menuLangsOf } from "@/lib/menuLang";
-import { setRestaurantLangs } from "@/lib/translate";
+import { catchUpTranslation, setRestaurantLangs } from "@/lib/translate";
 import { badgeText } from "@/lib/orderAlerts";
 import { cn } from "@/lib/utils";
 import type { Menu, Restaurant } from "@/lib/types";
@@ -395,6 +395,7 @@ function Shell({ ctx, children }: { ctx: DashboardCtx; children: React.ReactNode
   useEffect(() => {
     if (ctx.readOnly) return;
     setRestaurantLangs(ctx.restaurant.id, menuLangsOf(ctx.restaurant).filter((l) => l !== "ar"));
+    catchUpTranslation(ctx.restaurant.id);
     // المفتاح نصّيّ: كائن المطعم يتجدّد مع كل حفظ ولا يعني تغيّر لغاته.
   }, [restaurantLangKey]);
   // الطلبات تظهر لمن ربط بوّابة دفع فقط: مطعمٌ بلا بوّابة لا سلّة له أصلاً،
@@ -484,6 +485,13 @@ function Shell({ ctx, children }: { ctx: DashboardCtx; children: React.ReactNode
             </Link>
             <ThemeToggle />
           </div>
+          <Link
+            to="/help"
+            target="_blank"
+            className="mb-2 inline-flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold text-dim hover:bg-panel2 hover:text-ink"
+          >
+            <Icon name="info" size={15} /> المساعدة والأسئلة
+          </Link>
           <p className="truncate px-2 text-xs text-faint" dir="ltr">{ctx.user.email}</p>
           <button
             onClick={() => { logout(); navigate("/"); }}

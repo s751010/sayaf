@@ -50,33 +50,3 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>(margin = "-10%
 
   return { ref, shown };
 }
-
-/**
- * عدّاد يبدأ عند ظهور الرقم لا عند تحميل الصفحة.
- *
- * عدّاد يعمل قبل أن يراه أحد ليس حركة بل هدر: الزائر يصل إلى القسم فيجد الرقم
- * ثابتاً وقد فاتته الحركة كلها.
- */
-export function useCountUp(target: number, shown: boolean, ms = 1100): number {
-  const [n, setN] = useState(() => (prefersReducedMotion() ? target : 0));
-
-  useEffect(() => {
-    if (!shown) return;
-    if (prefersReducedMotion()) return setN(target);
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      // الحدّ الأدنى ليس احتياطاً: طابع `requestAnimationFrame` هو زمن **بداية
-      // الإطار**، وقد يسبق `performance.now()` الذي أخذناه عند الجدولة — فيصير
-      // `t` سالباً ويظهر الرقم بالسالب إطاراً كاملاً قبل أن يعتدل.
-      const t = Math.min(1, Math.max(0, (now - start) / ms));
-      // تباطؤ في النهاية — العدّ الخطّي يبدو آلياً.
-      setN(Math.round(target * (1 - Math.pow(1 - t, 3))));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, shown, ms]);
-
-  return n;
-}

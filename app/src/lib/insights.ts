@@ -9,6 +9,7 @@
  */
 import type { AnalyticsRow, Dish, Restaurant } from "./types";
 import type { IconName } from "./icons";
+import { menuLangsOf } from "./menuLang";
 
 export type Insight = {
   id: string;
@@ -40,15 +41,16 @@ const MIN_VIEWS = 20;
  * وهي حال أغلب المطاعم — ويميل حين تختلط اللغتان على صنفٍ واحد في ساعة.
  * إصلاحه في القاعدة (`LAUNCH.md`).
  */
-export function languageSplit(rows: AnalyticsRow[], inRange?: Set<string>): { ar: number; en: number } {
-  let ar = 0;
-  let en = 0;
+export function languageSplit(rows: AnalyticsRow[], inRange?: Set<string>): Record<string, number> {
+  // كل لغةٍ باسمها منذ ٢٠٢٦/١٢/٠٥ (`track_view` كانت تكتب ما ليس `en` عربياً،
+  // فزبون الأردية يُعدّ عربياً). `ar` حاضرة دائماً ولو صفراً: هي الأساس.
+  const out: Record<string, number> = { ar: 0 };
   for (const r of rows) {
     if (!r.dish_id || (inRange && (!r.date || !inRange.has(r.date)))) continue;
-    if (r.lang === "en") en += r.views ?? 0;
-    else ar += r.views ?? 0;
+    const l = r.lang || "ar";
+    out[l] = (out[l] ?? 0) + (r.views ?? 0);
   }
-  return { ar, en };
+  return out;
 }
 
 export function buildInsights(
@@ -150,29 +152,42 @@ export function buildInsights(
   }
 
   /*
-   * ٧) زبائن يقرؤون بالإنجليزية وأصنافٌ بلا اسم إنجليزي.
+   * ٧) زبائن يقرؤون بلغةٍ مفعّلة وأصنافٌ فتحوها بلا ترجمةٍ إليها.
    *
-   * ⚠️ كانت «الإنجليزية مطفأة رغم أن زبائن يقلبون إليها» — وهذا **مستحيل**:
-   * المبدّل لا يظهر للزبون إلا حين تكون مفعّلة. فالتوصية الممكنة هي التالية:
-   * من يقرأ بالإنجليزية يرى الصنف غير المترجَم باسمه العربي.
+   * ⚠️ كانت تقرأ `name_en` وحده: بعد الترجمة التلقائية (٢٠٢٦/١٢/٠٤) تسكن
+   * الترجمات في `dishes.i18n`، فكانت ستعدّ صنفاً مترجَماً «بلا اسم إنجليزي»
+   * وتنسى الأردية وأخواتها. والصنف الناقص هنا ترجمةٌ فشلت أو لم تُلحَق بعد.
+   *
+   * ومن الفتحات **بتلك اللغة** وحدها: صنفٌ يفتحه العرب كثيراً ولم يفتحه قارئٌ
+   * بغير العربية ليس ما يراه ذلك القارئ بلا ترجمة.
    */
-  // من الفتحات **بالإنجليزية** وحدها: صنفٌ يفتحه العرب كثيراً ولم يفتحه قارئ
-  // إنجليزي واحد ليس ما يراه ذلك القارئ بلا ترجمة.
-  const enHits = new Map<string, number>();
+  const enabled = new Set<string>(menuLangsOf(restaurant).filter((l) => l !== "ar"));
+  const hitsIn = new Map<string, Map<string, number>>();
   for (const r of dishRows) {
-    if (r.dish_id && r.lang === "en") enHits.set(r.dish_id, (enHits.get(r.dish_id) ?? 0) + (r.views ?? 0));
+    if (!r.dish_id || !r.lang || !enabled.has(r.lang)) continue;
+    const m = hitsIn.get(r.dish_id) ?? new Map<string, number>();
+    m.set(r.lang, (m.get(r.lang) ?? 0) + (r.views ?? 0));
+    hitsIn.set(r.dish_id, m);
   }
-  const enOpens = [...enHits.values()].reduce((s, v) => s + v, 0);
+  const translatedIn = (d: Dish, l: string) =>
+    !!d.i18n?.[l]?.name?.trim() || (l === "en" && !!d.name_en?.trim());
+  /** فتحات الصنف باللغات التي لا ترجمة له فيها. */
+  const missingHits = (d: Dish) =>
+    [...(hitsIn.get(d.id) ?? new Map<string, number>())].reduce(
+      (s, [l, n]) => s + (translatedIn(d, l) ? 0 : n),
+      0
+    );
+  const otherOpens = [...hitsIn.values()].reduce((s, m) => s + [...m.values()].reduce((a, b) => a + b, 0), 0);
   const untranslated = dishes
-    .filter((d) => (enHits.get(d.id) ?? 0) > 0 && !d.name_en?.trim())
-    .sort((a, b) => (enHits.get(b.id) ?? 0) - (enHits.get(a.id) ?? 0));
-  if (restaurant.english_enabled && untranslated.length) {
+    .filter((d) => missingHits(d) > 0)
+    .sort((a, b) => missingHits(b) - missingHits(a));
+  if (untranslated.length) {
     out.push({
-      id: "english-gaps",
+      id: "translation-gaps",
       severity: "info",
       icon: "link",
-      text: `${enOpens} فتحاً بالإنجليزية، و${untranslated.length} من الأصناف التي فُتحت بها بلا اسم إنجليزي — ابدأ بـ«${untranslated[0].name}».`,
-      action: { label: "أكمل الترجمة", to: "/dashboard/dishes" },
+      text: `${otherOpens} فتحاً بغير العربية، و${untranslated.length} من الأصناف التي فُتحت بها بلا ترجمة بعد — أوّلها «${untranslated[0].name}».`,
+      action: { label: "ترجم الآن", to: "/dashboard/settings" },
     });
   }
 
