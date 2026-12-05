@@ -10,7 +10,7 @@
 import { useRef, useState } from "react";
 import { useDialog } from "@/lib/useDialog";
 import { SafeImage } from "@/components/ui";
-import { DishArtwork } from "@/components/menu/DishArtwork";
+import { DishArtwork, artGround } from "@/components/menu/DishArtwork";
 import { unitPrice, type Cart } from "@/components/menu/Cart";
 import { parseOptions } from "@/lib/options";
 import { displayAllergens } from "@/lib/allergens";
@@ -86,15 +86,40 @@ export function DishModal({
           borderRadius: "calc(var(--m-radius) * 1.4)",
         }}
       >
-        <SafeImage
-          src={dish.image}
-          alt=""
-          className="h-56 w-full object-cover"
-          style={soldOut ? { filter: "grayscale(0.85)" } : undefined}
-          fallback={
-            <DishArtwork name={dish.name} emoji={dish.emoji} category={dish.category} glyphSize={48} className="h-44 w-full" />
-          }
-        />
+        {/* الصورة **تلبس الطابع**: تقف على أرضيّته (`--m-art-bg` — خشب «لاتيه»
+            وطباشير «سبّورة» ومفرش «ريحان») داخل إطارٍ بلون صحنه (`--m-art-plate`)
+            وبظلّه، وبانحناء زواياه. كانت مستطيلاً عارياً واحداً في الطوابع كلّها،
+            بينما الرسم بلا صورة يلبس طابعه — فالتاجر الذي صوّر أطباقه كان يخسر
+            الطابع في أكثر شاشةٍ يراها زبونه. */}
+        {dish.image ? (
+          <div className="m-art m-o-hero px-3.5 pb-4 pt-3.5" style={{ background: artGround() }}>
+            {/* الإطار طبقةٌ لا ظلّ: صحون طوابع كثيرة تدرّجٌ (صينية «حطب» المعدنية،
+                حافّة «بسطة»)، والتدرّج لا يصلح لوناً في `box-shadow` فيسقط كلّه. */}
+            <div
+              className="m-o-frame p-[5px]"
+              style={{
+                background: "var(--m-art-plate, color-mix(in srgb, var(--m-accent) 10%, var(--m-bg)))",
+                borderRadius: "calc(var(--m-radius) * 1.1 + 5px)",
+                boxShadow: "var(--m-art-lift, 0 14px 24px -14px rgba(0, 0, 0, 0.55))",
+              }}
+            >
+              <SafeImage
+                src={dish.image}
+                alt=""
+                className="m-o-photo block h-52 w-full object-cover"
+                style={{
+                  borderRadius: "calc(var(--m-radius) * 1.1)",
+                  ...(soldOut ? { filter: "grayscale(0.85)" } : null),
+                }}
+                fallback={
+                  <DishArtwork name={dish.name} emoji={dish.emoji} category={dish.category} glyphSize={48} className="h-44 w-full" />
+                }
+              />
+            </div>
+          </div>
+        ) : (
+          <DishArtwork name={dish.name} emoji={dish.emoji} category={dish.category} glyphSize={48} className="h-44 w-full" />
+        )}
 
         {/* ⚠️ زرّ إغلاق ظاهر: كان الإغلاق بالنقر خارج النافذة أو Escape —
             و**لا Escape على الجوال**، والنقر خارجها ليس بديهياً لكل زبون.

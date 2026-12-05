@@ -100,6 +100,18 @@ export function artGlyphOf(name: string, emoji: string | null | undefined, categ
   return guessGlyph(name) ?? EMOJI_GLYPH[emoji?.trim() ?? ""] ?? (category ? categoryIcon(category) : "plate");
 }
 
+/**
+ * أرضية الطابع تحت الطبق: `--m-art-bg` إن لبسها الطابع، وإلا تدرّجٌ من لون
+ * التمييز. **مصدرٌ واحد** للرسم ولإطار الصورة في نافذة الطبق (`DishModal`) —
+ * فالصورة تقف على الأرضية نفسها التي يقف عليها الرسم حين لا صورة.
+ */
+export function artGround(angle = 160): string {
+  return (
+    `var(--m-art-bg, radial-gradient(70% 60% at 50% 42%, color-mix(in srgb, var(--m-accent) 16%, transparent) 0%, transparent 70%), ` +
+    `linear-gradient(${angle}deg, color-mix(in srgb, var(--m-accent) 10%, var(--m-bg-2)) 0%, var(--m-bg-2) 100%))`
+  );
+}
+
 /** دون هذا لا يُرسم الرمز الكبير خلف الصحن: صورةٌ مصغّرة لا تحمل طبقتين. */
 const MARK_MIN = 26;
 
@@ -110,6 +122,7 @@ export function DishArtwork({
   className,
   style,
   glyphSize = 34,
+  glyph: forced,
 }: {
   name: string;
   emoji: string | null | undefined;
@@ -118,9 +131,11 @@ export function DishArtwork({
   className?: string;
   style?: CSSProperties;
   glyphSize?: number;
+  /** رمزٌ مفروض — غلاف القسم يحمل رمز شريط الأقسام نفسه لا تخمين الاسم. */
+  glyph?: IconName;
 }) {
   const h = hashOf(name || "طبق");
-  const glyph = artGlyphOf(name, emoji, category);
+  const glyph = forced ?? artGlyphOf(name, emoji, category);
   // زاوية التدرّج من الهاش: تنويعٌ محسوس بين البطاقات بلا أن يخرج عن لون الطابع.
   const angle = 120 + ((h >> 3) % 120);
   // الرمز الكبير: جهته وميله وارتفاعه من الهاش — بطاقتان متجاورتان لا تتطابقان.
@@ -141,9 +156,7 @@ export function DishArtwork({
         justifyContent: "center",
         overflow: "hidden",
         isolation: "isolate",
-        background:
-          `var(--m-art-bg, radial-gradient(70% 60% at 50% 42%, color-mix(in srgb, var(--m-accent) 16%, transparent) 0%, transparent 70%), ` +
-          `linear-gradient(${angle}deg, color-mix(in srgb, var(--m-accent) 10%, var(--m-bg-2)) 0%, var(--m-bg-2) 100%))`,
+        background: artGround(angle),
         ...style,
       }}
       aria-hidden="true"
