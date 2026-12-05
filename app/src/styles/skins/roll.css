@@ -105,7 +105,8 @@
   font-weight: 900;
 }
 .m-skin-roll .m-card .m-price,
-.m-skin-roll .m-feature .m-price {
+.m-skin-roll .m-feature .m-price,
+.m-skin-roll .m-o-price .m-price {
   display: inline-block;
   width: fit-content;
   padding: 0.05rem 0.55rem;

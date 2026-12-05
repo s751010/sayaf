@@ -103,13 +103,15 @@
 
 /* ── السعر: خطّ صوصٍ متموّج تحته ── */
 .m-skin-burger .m-card .m-price:not(.m-shine),
-.m-skin-burger .m-feature .m-price {
+.m-skin-burger .m-feature .m-price,
+.m-skin-burger .m-o-price .m-price {
   position: relative;
   display: inline-block;
   padding-bottom: 6px;
 }
 .m-skin-burger .m-card .m-price:not(.m-shine)::after,
-.m-skin-burger .m-feature .m-price::after {
+.m-skin-burger .m-feature .m-price::after,
+.m-skin-burger .m-o-price .m-price::after {
   content: "";
   position: absolute;
   inset-inline: 0;

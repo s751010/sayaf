@@ -229,7 +229,8 @@
   border-radius: 2px;
   box-shadow: 0 20px 28px -24px rgba(28, 42, 36, 0.55);
 }
-.m-skin-invite .m-feature .m-price {
+.m-skin-invite .m-feature .m-price,
+.m-skin-invite .m-o-price .m-price {
   font-family: var(--m-display, var(--m-font));
   color: var(--m-accent);
   --m-accent-ink: var(--m-accent);

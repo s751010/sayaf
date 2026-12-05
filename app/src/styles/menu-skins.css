@@ -1361,13 +1361,15 @@
 }
 /* فاخر (الحافّة المذهّبة): خيطٌ ذهبيّ قصير فوق السعر — لوحةُ سعرٍ لا رقمٌ عارٍ. */
 .m-edge-gilded .m-card .m-price:not(.m-shine),
-.m-edge-gilded .m-feature .m-price {
+.m-edge-gilded .m-feature .m-price,
+.m-edge-gilded .m-o-price .m-price {
   padding-top: 4px;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--m-accent) 75%, transparent)) 100% 0 / 1.75rem
     1px no-repeat;
 }
 [dir="ltr"] .m-edge-gilded .m-card .m-price:not(.m-shine),
-[dir="ltr"] .m-edge-gilded .m-feature .m-price {
+[dir="ltr"] .m-edge-gilded .m-feature .m-price,
+[dir="ltr"] .m-edge-gilded .m-o-price .m-price {
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--m-accent) 75%, transparent), transparent);
   background-position: 0 0;
 }

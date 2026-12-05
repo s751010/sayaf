@@ -283,14 +283,16 @@
 
 /* ── السعر: حلقة فنجانٍ تركها على ورق المنيو، خلف الرقم ── */
 .m-skin-barista .m-card .m-price:not(.m-shine),
-.m-skin-barista .m-feature .m-price {
+.m-skin-barista .m-feature .m-price,
+.m-skin-barista .m-o-price .m-price {
   position: relative;
   isolation: isolate;
   display: inline-block;
   width: fit-content;
 }
 .m-skin-barista .m-card .m-price:not(.m-shine)::before,
-.m-skin-barista .m-feature .m-price::before {
+.m-skin-barista .m-feature .m-price::before,
+.m-skin-barista .m-o-price .m-price::before {
   content: "";
   position: absolute;
   z-index: -1;

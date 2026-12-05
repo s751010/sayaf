@@ -135,7 +135,8 @@
 /* ── لوح الطباشير: السعر وعدد أصناف القسم ── */
 .m-skin-dukkan .m-chalk,
 .m-skin-dukkan .m-card .m-price:not(.m-shine),
-.m-skin-dukkan .m-feature .m-price {
+.m-skin-dukkan .m-feature .m-price,
+.m-skin-dukkan .m-o-price .m-price {
   display: inline-block;
   width: fit-content;
   border-radius: 3px;
@@ -149,7 +150,8 @@
   text-shadow: 0 0 1px rgba(243, 232, 210, 0.5);
 }
 .m-skin-dukkan .m-card .m-price:not(.m-shine),
-.m-skin-dukkan .m-feature .m-price {
+.m-skin-dukkan .m-feature .m-price,
+.m-skin-dukkan .m-o-price .m-price {
   margin: 2px;
   padding: 1px 8px;
 }

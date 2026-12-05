@@ -94,7 +94,8 @@
 
 /* ── السعر: شارةٌ عريضة كسعر الوجبة على العلبة ── */
 .m-skin-bucket .m-card .m-price.m-shine,
-.m-skin-bucket .m-feature .m-price.m-shine {
+.m-skin-bucket .m-feature .m-price.m-shine,
+.m-skin-bucket .m-o-price .m-price.m-shine {
   padding: 0.15rem 0.65rem;
   box-shadow: 2px 2px 0 color-mix(in srgb, var(--m-accent) 55%, #000);
 }

@@ -89,7 +89,8 @@
 
 /* ── السعر: شارةٌ مضيئة ── */
 .m-skin-smash .m-card .m-price.m-shine,
-.m-skin-smash .m-feature .m-price.m-shine {
+.m-skin-smash .m-feature .m-price.m-shine,
+.m-skin-smash .m-o-price .m-price.m-shine {
   padding: 0.15rem 0.6rem;
   box-shadow: 0 0 10px color-mix(in srgb, var(--m-accent) 45%, transparent);
 }

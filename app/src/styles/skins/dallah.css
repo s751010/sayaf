@@ -126,7 +126,8 @@
 
 /* ── السعر: حبّة هيلٍ قبله ── */
 .m-skin-dallah .m-card .m-price:not(.m-shine)::before,
-.m-skin-dallah .m-feature .m-price::before {
+.m-skin-dallah .m-feature .m-price::before,
+.m-skin-dallah .m-o-price .m-price::before {
   content: "";
   display: inline-block;
   width: 0.4em;

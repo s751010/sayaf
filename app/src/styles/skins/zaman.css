@@ -155,7 +155,8 @@
 }
 /* السعر بطاقةٌ حمراء بظلٍّ أخضر مُزاح. */
 .m-skin-zaman .m-card .m-price,
-.m-skin-zaman .m-feature .m-price {
+.m-skin-zaman .m-feature .m-price,
+.m-skin-zaman .m-o-price .m-price {
   display: inline-block;
   width: fit-content;
   padding: 0.12rem 0.55rem;
