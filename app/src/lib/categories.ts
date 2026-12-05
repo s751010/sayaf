@@ -96,11 +96,11 @@ export const CANON: Canon[] = [
   // ١١/١١ (الموجة ب، «عيدان»): أقسام السوشي الثلاثة أسماكٌ برمز السمكة — ولكلٍّ اسمه الإنجليزي، فلا تُكتب
   // ثلاثتها «Sushi» للزبون الإنجليزي.
   {
-    id: "maki", ar: "الماكي", en: "Maki", icon: "fish", rank: 56,
+    id: "maki", ar: "الماكي", en: "Maki", icon: "sushi", rank: 56,
     alias: ["ماكي", "رولز", "سوشي رول", "maki", "rolls", "sushi rolls"],
   },
   {
-    id: "nigiri", ar: "النيغيري", en: "Nigiri", icon: "fish", rank: 57,
+    id: "nigiri", ar: "النيغيري", en: "Nigiri", icon: "sushi", rank: 57,
     alias: ["نيغيري", "نيجيري", "nigiri"],
   },
   {
@@ -133,7 +133,7 @@ export const CANON: Canon[] = [
     alias: ["معكرونة", "مكرونة", "المكرونة", "باستا", "الباستا", "pasta"],
   },
   {
-    id: "fried", ar: "البروست والمقليات", en: "Fried", icon: "fries", rank: 68,
+    id: "fried", ar: "البروست والمقليات", en: "Fried", icon: "drumstick", rank: 68,
     alias: ["بروست", "البروست", "مقليات", "المقليات", "دجاج مقلي", "كرسبي",
       "broast", "fried", "fried chicken"],
   },
@@ -159,11 +159,11 @@ export const CANON: Canon[] = [
   },
   // ١١/١١ (الموجة ب، «مغرفة»): الآيسكريم والجيلاتو والوافل حلىً برمز الحلوى — ثلاثة أقسام بأسمائها الإنجليزية.
   {
-    id: "icecream", ar: "الآيسكريم", en: "Ice Cream", icon: "cake", rank: 82,
+    id: "icecream", ar: "الآيسكريم", en: "Ice Cream", icon: "icecream", rank: 82,
     alias: ["آيسكريم", "ايسكريم", "آيس كريم", "ايس كريم", "بوظة", "بوظه", "ice cream", "icecream"],
   },
   {
-    id: "gelato", ar: "الجيلاتو", en: "Gelato", icon: "cake", rank: 83,
+    id: "gelato", ar: "الجيلاتو", en: "Gelato", icon: "icecream", rank: 83,
     alias: ["جيلاتو", "جيلاتي", "gelato"],
   },
   {
@@ -233,6 +233,8 @@ export function categoryLabel(raw: string, en: boolean): string {
 /** أوعية المشروبات — داخلها الكلمة أدقّ من القسم (انظر `categoryIcon`). */
 const DRINK_GLYPHS: ReadonlySet<IconName> = new Set<IconName>([
   "dallah", "cup", "icedcup", "istikana", "juice", "bottle",
+  // ٠٥/١٢ (موجة العمق): أوعية القهوة والشاي الأدقّ — «إسبريسو» فنجانه، و«ماتشا» قصعتها.
+  "espresso", "latte", "dripper", "chemex", "matcha", "teapot",
 ]);
 
 /**

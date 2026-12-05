@@ -41,8 +41,8 @@ describe("الربط: كلّ قسمٍ برمز طعامٍ يناسبه", () => {
   it("ولا يتكرّر رمزٌ لقسمين في منيوٍ واحد إلا حيث القسمان من نوعٍ واحد", () => {
     // المعروف المسموح: «عصير طازج» و«سموذي» و«كوكتيلات» كلّها كأس عصير؛ و«الكيك»
     // و«الحلويات الشرقية» حلوى؛ و«الأسماك» و«القشريات» بحريّات… — والممنوع ما
-    // كان: البيتزا والمعكرونة بشريحةٍ واحدة، و«بالحليب» و«باردة» بقارورتين.
-    const allowed = new Set(["juice", "cake", "fish", "croissant", "istikana", "cup"]);
+    // كان: البيتزا والمعكرونة بشريحةٍ واحدة، و«بالحليب» و«باردة» بقارورتين. و«الآيسكريم» و«الجيلاتو» كرةٌ واحدة (٠٥/١٢).
+    const allowed = new Set(["juice", "cake", "fish", "croissant", "istikana", "cup", "icecream", "sushi"]);
     for (const kind of ["restaurant", ...DEMO_KINDS]) {
       const seen = new Map<IconName, string>();
       for (const cat of categoriesOf(demoData(kind).dishes)) {
