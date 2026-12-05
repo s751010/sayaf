@@ -81,6 +81,37 @@ describe("الأشكال", () => {
         if (inEye(r, c, m.n)) expect(shapes.some((s) => shapeContains(s, c + 0.5, r + 0.5)), `${r},${c}`).toBe(m.dark(r, c));
   });
 
+  it("العين المدوّرة تحفظ نسبة ١:١:٣:١:١ على قطرها — كما على أفقها", () => {
+    // القارئ يفحص القطر أيضاً؛ والتدوير يقصّ الأركان فيغيّره وحده.
+    const m = qrMatrix(SHORT);
+    for (const eye of ["square", "rounded", "circle"] as const) {
+      const ring = qrShapes(m, { dot: "square", eye }).filter((s) => (s.t === "ring" || s.t === "rect" || s.t === "circle") && (s.t === "ring" ? s.x === 0 && s.y === 0 : true));
+      const dark = (t: number) => ring.some((s) => shapeContains(s, t, t));
+      const runs: number[] = [];
+      let cur = dark(0.001);
+      let len = 0;
+      const step = 0.001;
+      for (let t = 0.001; t < 7; t += step) {
+        const d = dark(t);
+        if (d !== cur) {
+          runs.push(len);
+          len = 0;
+          cur = d;
+        }
+        len += step;
+      }
+      runs.push(len);
+      // يبدأ القطر من الركن: للمدوّرة والدائرية فراغٌ قبل الحلقة يُسقط.
+      const r = dark(0.001) ? runs : runs.slice(1);
+      const [a, b, c, d, e] = r;
+      const u = (a + b + d + e) / 4;
+      for (const x of [a, b, d, e]) expect(x / u, `${eye} ${r.map((v) => v.toFixed(2))}`).toBeGreaterThan(0.85);
+      for (const x of [a, b, d, e]) expect(x / u, `${eye} ${r.map((v) => v.toFixed(2))}`).toBeLessThan(1.15);
+      expect(c / u, `${eye} القلب`).toBeGreaterThan(2.7);
+      expect(c / u, `${eye} القلب`).toBeLessThan(3.3);
+    }
+  });
+
   it("نافذة الشعار فرديّة في القلب تماماً، ولا تمسّ عيناً", () => {
     for (const text of [SHORT, LONG]) {
       const m = qrMatrix(text, { logo: true });

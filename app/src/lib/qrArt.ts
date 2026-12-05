@@ -116,9 +116,19 @@ export type QrShape =
   /** حلقة العين: شكلٌ خارجيّ ٧×٧ ناقص داخليّ ٥×٥. */
   | { t: "ring"; x: number; y: number; eye: QrEye };
 
-const EYE_OUTER_R = 1.5; // ≤ ١٫٥ وإلا خرج مركز وحدة الركن من الشكل
-const EYE_INNER_R = 0.6;
-const EYE_CORE_R = 0.9;
+/**
+ * العين المدوّرة: ثلاثة أنصاف أقطار **مربوطة** لا مختارة بالعين.
+ *
+ * القارئ يتعرّف العين بنسبة ١:١:٣:١:١ على خطوطٍ تمرّ بمركزها — **والقطر منها**.
+ * والتدوير يقصّ الأركان فيغيّر النسبة على القطر وحده. بـ(١٫٥ · ٠٫٦ · ٠٫٩) صارت
+ * على القطر ١٫٠٥:١٫٥٣:٣٫٥ فكان القارئ يتيه عن العين وسط زخرفة بوستر أو ستوري
+ * (e2e، ٢٠٢٦/١٢/٠٥). والحلّ: الحلقة = الفراغ ⇐ الخارجي ١٫٤×الداخلي والقلب
+ * ٠٫٦×الداخلي، فيبقى القطر ١:١:٣ بالضبط (`qr-art.test.ts` يقيسه).
+ * والخارجي ≤ ١٫٥ وإلا خرج مركز وحدة الركن من الشكل.
+ */
+const EYE_INNER_R = 1.0;
+const EYE_OUTER_R = 1.4 * EYE_INNER_R;
+const EYE_CORE_R = 0.6 * EYE_INNER_R;
 const DOT_R = 0.45;
 
 export function qrShapes(m: QrMatrix, art: QrArt = DEFAULT_ART, hole?: { start: number; k: number } | null): QrShape[] {
@@ -136,7 +146,10 @@ export function qrShapes(m: QrMatrix, art: QrArt = DEFAULT_ART, hole?: { start: 
         continue;
       }
       const shape: QrShape = { t: "rect", x: c, y: r, w: 1, h: 1, joinR: on(r, c + 1), joinB: on(r + 1, c) };
-      if (art.dot === "rounded") {
+      // ⚠️ الوحدات الوظيفية (التوقيت والمحاذاة) تبقى مربّعة هنا أيضاً، كما في
+      // «نقاط»: وحدة التوقيت المنفردة تصير دائرةً كاملة، وعلى بوستر بدقّة ٦٠٠
+      // كان القارئ يتيه عن الشبكة وسط الزخرفة (e2e، ٢٠٢٦/١٢/٠٥).
+      if (art.dot === "rounded" && !m.fixed(r, c)) {
         const up = on(r - 1, c);
         const down = on(r + 1, c);
         const left = on(r, c - 1);

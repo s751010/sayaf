@@ -501,6 +501,41 @@ test("أشكال الكود التسعة تُقرأ على كلّ قطعة — �
   expect(fails).toEqual([]);
 });
 
+/**
+ * القطع الكبيرة بدقّة ٦٠٠: الكود فيها أصغر نسبةً من الصورة وحوله زخرفةٌ واسمٌ
+ * وإطار — وهنا تاه القارئ عن العين المدوّرة وعن خطّ التوقيت المدوّر قبل أن
+ * يُصلَح (`EYE_*` و`fixed` في `lib/qrArt.ts`، ٢٠٢٦/١٢/٠٥).
+ */
+test("أشكال الكود تُقرأ على البوستر والستوري بدقّة ٦٠٠ — والصورة كاملة لا مقصوصة", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium", "رسمٌ بدقّة الطباعة — مرّةً واحدة تكفي");
+  test.setTimeout(300_000);
+  await page.goto("/about");
+  const origin = new URL(page.url()).origin;
+  const fails = await page.evaluate(async ({ origin }) => {
+    const load = new Function("p", "return import(p)") as (p: string) => Promise<typeof import("./qr-probe")>;
+    const m = await load("/e2e/qr-probe.ts");
+    const url = `${origin}/mishraq?table=12`;
+    const out: string[] = [];
+    let i = 0;
+    for (const dot of ["square", "rounded", "dots"] as const) {
+      for (const eye of ["square", "rounded", "circle"] as const) {
+        for (const size of ["story", "a5", "a4"] as const) {
+          const kit = i++ % 2 === 0;
+          const got = await m.decodeCard({
+            size, layout: size === "a4" ? "framed" : "centered", style: kit ? "brand" : "dark", kit,
+            name: "مطعم مشراق للمأكولات الشعبية", logo: null, emoji: "☕",
+            themeId: kit ? "najdi" : null, brandHex: null, url, table: "12",
+            qrArt: { dot, eye },
+          }, 2);
+          if (got !== url) out.push(`${dot}/${eye}/${size}${kit ? "+kit" : ""} → ${got}`);
+        }
+      }
+    }
+    return out;
+  }, { origin });
+  expect(fails).toEqual([]);
+});
+
 test("«على منيوك»: المالك يجرّب طابعاً على أصنافه قبل تطبيقه — والزائر لا يغيّر شيئاً بالمعامل", async ({ page }) => {
   const { crashes } = watch(page);
   await signedIn(page);
