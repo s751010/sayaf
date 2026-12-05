@@ -122,10 +122,10 @@ app/src/
     landing/Reveal.tsx  كشف الأقسام عند التمرير
     MenuScan.tsx        قراءة المنيو من صورة (تنادي دالّة `menu-scan`)
     TrialBar.tsx        شريط أيام التجربة المتبقّية
-    ThemeCategoryTabs.tsx شريط أقسام الطوابع (tablist، ≥44px) — «التصميم» و«إعداد منيوك» و«القوائم» والهبوط و`/demo`
+    ThemeCategoryTabs.tsx شريط أقسام الطوابع (tablist، ≥44px) — «التصميم» و«إعداد منيوك» والهبوط و`/demo`
     DemoPicker.tsx      شريط `/demo`: القسم ⇐ منيو نوعه ⇐ طوابعه؛ يكتب `?kind=`/`?theme=` نفسيهما، ويُطوى، ولا يُرسم في الإطار (`?embed=1`)
-    ThemeSuggest.tsx    شارة «يناسب نوع نشاطك» وسؤال «مختصّ أم شعبي؟» — لصفحتَي التصميم والقوائم
-    LayoutOptions.tsx   خيارات شكل عرض الأطباق ورسمها — لصفحتَي التصميم والقوائم معاً
+    ThemeSuggest.tsx    شارة «يناسب نوع نشاطك» وسؤال «مختصّ أم شعبي؟» — لـ«التصميم» و«إعداد منيوك»
+    LayoutOptions.tsx   خيارات شكل عرض الأطباق ورسمها — «التصميم» وحده (كانت نسخةٌ منه في «القوائم» وأُزيلت ٢٠٢٦/١٢/٠٥: شكل المنيو يُضبط في مكانٍ واحد)
     ImageUploader.tsx   رفع صورة واحدة (يستورد الضغط من lib/image)
     BulkImages.tsx      رفع صور متعدد + ربط كل صورة بطبقها
     MenuLanguagesCard.tsx «لغات المنيو» في الإعدادات: اختيار اللغات · كم طبقاً تُرجم بكل لغة · «ترجم الآن»
@@ -208,7 +208,7 @@ app/src/
     routeSeo.ts         عناوين الصفحات الثابتة وأوصافها — **مصدر واحد** للصفحة وللتوليد المسبق
     prerender.ts        التوليد المسبق: `<المسار>.html` لكل صفحة عامّة بوسومها ونصّها (`scripts/prerender.ts` بعد البناء)؛ `index.html` لا يُمسّ
     articles.ts         مقالات المدونة الثابتة: بياناتها، وتحميل النصّ كسولاً، ودمجها بمقالات القاعدة
-    track.ts · phoneDemo.ts · reveal.ts · password.ts أدوات مساعدة
+    track.ts · reveal.ts · password.ts أدوات مساعدة
   content/
     articles.json       بيانات المقالات (slug · عنوان · ملخّص · تاريخ) — يقرؤها `sitemap.mjs` أيضاً
     articles/<slug>.html نصّ كل مقال — يمرّ على `sanitizeHtml`، وصوره في `public/blog/<slug>/`
@@ -312,7 +312,7 @@ Project ref: `wxrukupcyfypnqnotmxv` (اسمه «claudmenu» · سنغافورة)
 **دوال RPC مُضافة:** `increment_dish_views` (زيادة ذرّية؛ سياسة `dishes_update`
 تمنع الزائر المجهول من PATCH مباشر) · `is_menu_published` (بوليان لقفل النشر) ·
 `track_view` (عدّاد المشاهدة الذرّي بالساعة وبتوقيت الرياض — الواجهة
-تناديه لكل فتح منيو) · `track_menu_view` (غلاف قديم عليه، غير مستخدَم) ·
+تناديه لكل فتح منيو، ويحفظ لغة الزبون من العشر كما هي منذ ٢٠٢٦/١٢/٠٥) · `track_menu_view` (غلاف قديم عليه، غير مستخدَم) ·
 `place_order` · `mark_order_paid` (**وتختم بطاقة الولاء على انتقال الطلب إلى مدفوع** — متكافئة، والختم داخل كتلة استثناء فلا يُسقط دفعة) · `order_public_status` · `popular_dishes`
 (منظومة الطلبات، §13 — والثلاث الأولى **لـservice_role وحده**) ·
 `trial_days` · `abuse_hit` ·

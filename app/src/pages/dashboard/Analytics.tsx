@@ -22,7 +22,7 @@ import { InsightTabs } from "./Tabs";
 import { Icon, DishGlyph } from "@/lib/icons";
 import { menuUrl } from "@/lib/menuUrl";
 import { deltaOf } from "@/lib/weeklyReport";
-import { menuLangsOf } from "@/lib/menuLang";
+import { LANG_INFO, isMenuLang, menuLangsOf } from "@/lib/menuLang";
 
 const DOW_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const RANGE_DAYS = 30;
@@ -133,6 +133,9 @@ function BarChart({
  * بين رسمة وأخرى، وهو ما يحرسه `hook-order.test.ts`. والغلاف يجعل الأمر
  * طبيعياً: إمّا يُركَّب الابن بخطّافاته كاملةً، أو لا يُركَّب أصلاً.
  */
+/** ألوان شرائح «لغة العرض» — من رموز اللوحة لا ألوانٍ حرّة. */
+const LANG_BAR = ["bg-gold", "bg-ink/70", "bg-good", "bg-gold/50", "bg-ink/35", "bg-good/50"];
+
 export default function Analytics() {
   return (
     <FeatureGate
@@ -238,6 +241,12 @@ function AnalyticsInner() {
       openRate: total > 0 ? Math.round((dishOpens / total) * 100) : 0,
     };
   }, [rows, dishes]);
+
+  // اللغات بترتيب الاستعمال، والأصفار خارجها (العربية تبقى ولو صفراً).
+  const langRows = Object.entries(stats.langSplit)
+    .filter(([l, n]) => n > 0 || l === "ar")
+    .sort((a, b) => b[1] - a[1]);
+  const langTotal = langRows.reduce((s, [, n]) => s + n, 0);
 
   const insights = useMemo(
     () => (rows && dishes ? buildInsights(dishes, rows, restaurant) : []),
@@ -491,25 +500,30 @@ function AnalyticsInner() {
                   منيوك بالعربية وحدها. فعّل لغات من «الإعدادات ⇐ لغات المنيو» ونترجمه تلقائياً، فتعرف
                   هنا كم صنفاً يُفتح بغير العربية.
                 </p>
-              ) : stats.langSplit.ar + stats.langSplit.en === 0 ? (
+              ) : langTotal === 0 ? (
                 <p className="text-xs text-faint">لا بيانات بعد.</p>
               ) : (
                 <>
                   <div className="flex h-3 overflow-hidden rounded-full bg-ink/8">
-                    <div
-                      className="bg-gold"
-                      style={{
-                        width: `${(stats.langSplit.ar / (stats.langSplit.ar + stats.langSplit.en)) * 100}%`,
-                      }}
-                    />
+                    {langRows.map(([l, n], i) => (
+                      <div
+                        key={l}
+                        className={LANG_BAR[i % LANG_BAR.length]}
+                        style={{ width: `${(n / langTotal) * 100}%` }}
+                      />
+                    ))}
                   </div>
-                  <div className="mt-2 flex justify-between text-xs">
-                    <span className="text-ink">العربية: {stats.langSplit.ar}</span>
-                    <span className="text-dim">English: {stats.langSplit.en}</span>
-                  </div>
+                  <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                    {langRows.map(([l, n], i) => (
+                      <li key={l} className="inline-flex items-center gap-1.5 text-ink">
+                        <span className={cn("h-2 w-2 rounded-full", LANG_BAR[i % LANG_BAR.length])} />
+                        {l === "ar" ? "العربية" : isMenuLang(l) ? LANG_INFO[l].ar : l}: {n}
+                      </li>
+                    ))}
+                  </ul>
                   <p className="mt-2 text-xs text-faint">
                     من كل صنف فتحه زبون: بأيّ لغة كان يقرأ. والعدد تقريبي — فتحات الصنف الواحد في
-                    الساعة نفسها تُحسب بلغة واحدة. يكفي ليقول هل تستحق الترجمة جهدها.
+                    الساعة نفسها تُحسب بلغة واحدة. يكفي ليقول أيّ لغةٍ يحتاجها زبائنك فعلاً.
                   </p>
                 </>
               )}

@@ -1,4 +1,4 @@
-/** إدارة القوائم + اختيار ثيم المنيو. */
+/** إدارة القوائم: إنشاء · تفعيل · توقيت العرض. شكل المنيو في «التصميم» (`Design.tsx`). */
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -16,56 +16,20 @@ import {
 } from "@/components/ui";
 import { PreviewMenuButton } from "@/components/site";
 import { inTimeWindow, normalizeTime } from "@/lib/hours";
-import {
-  applyThemeToAllMenus,
-  countMenus,
-  createMenu,
-  deleteMenu,
-  updateMenu,
-  updateBrandColor,
-  reportSilentFailure,
-} from "@/lib/data";
-import {
-  getTheme,
-  isHex,
-  splitThemeId,
-  themeBaseOf,
-  themeIdOf,
-} from "@/lib/themes";
-import { ThemePreview } from "@/components/menu/ThemePreview";
-import { SuggestBadge, SuitsLine, ThemeOrderNote, pickerCols, useThemeOrder } from "@/components/ThemeSuggest";
-import { ThemeCategoryTabs } from "@/components/ThemeCategoryTabs";
-import { LAYOUT_OPTIONS, LayoutGlyph } from "@/components/LayoutOptions";
-import { cn } from "@/lib/utils";
+import { countMenus, createMenu, deleteMenu, updateMenu } from "@/lib/data";
 import type { Menu } from "@/lib/types";
 import { useDashboard } from "./Dashboard";
 import { MenuTabs } from "./Tabs";
 import { Icon } from "@/lib/icons";
 
 export default function Menus() {
-  const { user, restaurant, setRestaurant, menus, menusFailed, refreshMenus, retryMenus, ent } = useDashboard();
-  // يرتّب المُنتقي حسب نوع النشاط ويعلّم المقترح — لا يطبّق شيئاً (`lib/themeSuggest.ts`).
-  const themeOrder = useThemeOrder(restaurant.type);
+  const { user, restaurant, menus, menusFailed, refreshMenus, retryMenus, ent } = useDashboard();
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const [scheduling, setScheduling] = useState<Menu | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
-  const activeThemeId = menus?.find((m) => m.theme)?.theme ?? null;
-  const parsedTheme = splitThemeId(activeThemeId);
-  /** الطابع المطبَّق حالياً بلا اللون — عليه تُبنى الاختيارات والمعاينات. */
-  // `themeBaseOf` لا `parsedTheme.base`: طابعٌ خرج من القائمة («royal») يُردّ
-  // إلى الباقي الذي يُعرض به فعلاً، فيُعلَّم في المُنتقي بدل ألّا يُعلَّم شيء.
-  const activeBase = themeBaseOf(activeThemeId);
-  // لون العلامة: من الثيم المطبَّق إن حمل لوناً، وإلا من cover_color الموجود.
-  const [brandHex, setBrandHex] = useState(
-    () => parsedTheme.hex ?? (restaurant.cover_color && isHex(restaurant.cover_color) ? restaurant.cover_color : "#d4a843")
-  );
-  const [useBrand, setUseBrand] = useState(() => parsedTheme.hex !== null);
-  /** شكل العرض المختار — `null` يعني «اترك افتراضي الطابع». */
-  const activeLayout = parsedTheme.layout;
 
   useEffect(() => {
     document.title = "القوائم — كلاود منيو";
@@ -159,34 +123,6 @@ export default function Menus() {
       toast("حُذفت القائمة.");
     } catch {
       toast("تعذّر الحذف.", "err");
-    }
-  }
-
-  async function pickTheme(id: string) {
-    try {
-      await applyThemeToAllMenus(restaurant.id, id);
-      const hex = splitThemeId(id).hex;
-      // ⚠️ **نجاحٌ جزئي كان يُعرض نجاحاً كاملاً.** الطابع يُطبَّق على القوائم،
-      // ثم يُحفظ اللون في `cover_color` (يستخدمه تدرّج ترويسة المنيو) — وكان
-      // فشل الثانية مبتلَعاً بـ`catch` فارغة: يقرأ التاجر «طُبّق ✓» ويفتح
-      // منيوه فيجد ترويسةً بلون آخر، بلا سببٍ ظاهر ولا أثرٍ عندنا.
-      let colorSaved = true;
-      if (hex) {
-        await updateBrandColor(restaurant.id, hex).catch((e) => {
-          colorSaved = false;
-          reportSilentFailure("updateBrandColor", e);
-        });
-        setRestaurant({ ...restaurant, cover_color: hex });
-      }
-      await refreshMenus();
-      toast(
-        colorSaved
-          ? "طُبّق الطابع على منيوك ✓"
-          : "طُبّق الطابع — وتعذّر حفظ لون العلامة، حاول مرّة أخرى.",
-        colorSaved ? undefined : "err"
-      );
-    } catch {
-      toast("تعذّر تطبيق الطابع.", "err");
     }
   }
 
@@ -296,140 +232,21 @@ export default function Menus() {
         )}
       </div>
 
-      {/* الطوابع */}
-      <section className="mt-10">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="inline-flex items-center gap-2 font-display text-lg font-extrabold text-ink">
-          <Icon name="palette" size={17} className="shrink-0 text-gold" />{" "}
-          طابع منيوك</h2>
-            <p className="mt-1 text-sm text-dim">
-              كل طابع تصميم كامل — زخرفة وترويسة وتخطيط أطباق، لا لوناً فقط.
-            </p>
-        <ThemeOrderNote
-          typeLabel={themeOrder.typeLabel}
-          isCafe={themeOrder.isCafe}
-          flavor={themeOrder.flavor}
-          setFlavor={themeOrder.setFlavor}
-          home={themeOrder.home}
-        />
-          </div>
-          <PreviewMenuButton slug={restaurant.slug} label="عاين النتيجة" />
-        </div>
-
-        <ThemeCategoryTabs
-          value={themeOrder.category}
-          onChange={themeOrder.setCategory}
-          home={themeOrder.home}
-          label="أقسام الطوابع حسب نوع المطعم"
-          panelId="menus-themes"
-          className="-mx-3 mt-3 sm:mx-0"
-        />
-        <div id="menus-themes" role="tabpanel" className={cn("mt-3 grid gap-3", pickerCols(themeOrder.visible.length))}>
-          {themeOrder.visible.map((t) => {
-            const on = activeBase === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() =>
-                  pickTheme(themeIdOf(t.id, useBrand ? brandHex : null, activeLayout))
-                }
-                className={cn(
-                  "overflow-hidden rounded-2xl border-2 text-start transition-transform hover:scale-[1.02]",
-                  on ? "border-gold" : "border-line"
-                )}
-              >
-                <ThemePreview
-                  theme={getTheme(themeIdOf(t.id, useBrand ? brandHex : null, activeLayout))}
-                />
-                <div className={cn("px-3 py-2", on ? "bg-gold/10" : "bg-panel")}>
-                  <SuggestBadge on={t.id === themeOrder.suggested} />
-                  <p className={cn("text-xs font-bold", on ? "text-gold" : "text-ink")}>
-                    {t.name} {on && "✓"}
-                  </p>
-                  <p className="mt-0.5 text-[11px] leading-snug text-faint">{t.tagline}</p>
-                  <SuitsLine theme={t} />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* شكل عرض الأطباق — يُطبَّق فوق الطابع المختار ولا يُلغي شخصيته. */}
-        <Card className="mt-4">
-          <p className="text-sm font-bold text-ink">🗂️ شكل عرض الأطباق</p>
-          <p className="mt-1 text-xs text-dim">
-            لكل طابع شكله الافتراضي، لكن الاختيار لك: زخرفة الطابع وترويسته وخطّه
-            تبقى كما هي ويتغيّر شكل البطاقات وحده.
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {LAYOUT_OPTIONS.map((o) => {
-              const on = activeLayout === o.value;
-              return (
-                <button
-                  key={o.label}
-                  onClick={() =>
-                    pickTheme(themeIdOf(activeBase, useBrand ? brandHex : null, o.value))
-                  }
-                  className={cn(
-                    "rounded-xl border-2 px-2 py-2.5 text-center transition-colors",
-                    on ? "border-gold bg-gold/10" : "border-line bg-panel2 hover:border-gold/40"
-                  )}
-                >
-                  <LayoutGlyph value={o.value} />
-                  <p className={cn("mt-1.5 text-[11px] font-bold", on ? "text-gold" : "text-ink")}>
-                    {o.label} {on && "✓"}
-                  </p>
-                  <p className="mt-0.5 text-[10px] leading-snug text-faint">{o.hint}</p>
-                </button>
-              );
-            })}
-          </div>
-        </Card>
-
-        {/* لون العلامة يُطبَّق **على الطابع** لا بديلاً عنه. */}
-        <Card className="mt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-ink">🖌️ لون علامتك</p>
-              <p className="mt-1 text-xs text-dim">
-                يُصبغ به الطابع المختار مع بقاء زخرفته وتخطيطه.
-              </p>
-            </div>
-            <Switch checked={useBrand} onChange={setUseBrand} label="استخدم لوني" />
-          </div>
-          {useBrand && (
-            <>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <input
-                  type="color"
-                  value={isHex(brandHex) ? brandHex : "#d4a843"}
-                  onChange={(e) => setBrandHex(e.target.value)}
-                  aria-label="لون العلامة"
-                  className="h-11 w-16 cursor-pointer rounded-xl border border-line bg-panel2 p-1"
-                />
-                <Input
-                  dir="ltr"
-                  value={brandHex}
-                  onChange={(e) => setBrandHex(e.target.value)}
-                  className="w-32 text-center"
-                  aria-label="كود اللون"
-                />
-                <Button
-                  onClick={() => pickTheme(themeIdOf(activeBase, brandHex, activeLayout))}
-                  disabled={!isHex(brandHex)}
-                >
-                  طبّق اللون على «{getTheme(activeBase).name}»
-                </Button>
-              </div>
-              {!isHex(brandHex) && (
-                <p className="mt-2 text-xs text-bad">كود اللون غير صالح — استخدم صيغة #RRGGBB.</p>
-              )}
-            </>
-          )}
-        </Card>
-
-      </section>
+      {/* الطابع وشكل العرض ولون العلامة في «التصميم» وحده — كانت نسخةٌ كاملة
+          منها هنا أيضاً (١٤٠ سطراً)، فصار التاجر لا يعرف أين يُضبط شكل منيوه. */}
+      <Link
+        to="/dashboard/design"
+        className="mt-8 flex items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-4 py-3.5 transition-colors hover:border-gold/50"
+      >
+        <span className="inline-flex items-center gap-2.5">
+          <Icon name="palette" size={18} className="shrink-0 text-gold" />
+          <span>
+            <span className="block text-sm font-bold text-ink">شكل منيوك</span>
+            <span className="block text-xs text-dim">الطابع ولون علامتك وشكل عرض الأطباق — في «التصميم»</span>
+          </span>
+        </span>
+        <span aria-hidden className="text-gold">←</span>
+      </Link>
 
       <Modal open={adding} onClose={() => setAdding(false)} title="قائمة جديدة">
         <form onSubmit={add} className="flex flex-col gap-4">
