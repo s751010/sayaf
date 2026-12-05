@@ -1696,6 +1696,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
           // النافد يُفتح ليُقرأ (مكوّناته وحساسيته) ولا يُطلب: بلا سلّة لا زرّ إضافة.
           cart={cartOn && ordersOpen && !isSoldOut(openDish) ? cartWithSignal : null}
           popular={popularIds.has(openDish.id)}
+          priceStyle={design.priceStyle}
           onClose={closeDishView}
         />
       )}

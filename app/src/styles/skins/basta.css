@@ -100,7 +100,8 @@
 }
 /* السعر بقلمٍ أزرق عريض، وتحته خطّ أحمر. */
 .m-skin-basta .m-card .m-price,
-.m-skin-basta .m-feature .m-price {
+.m-skin-basta .m-feature .m-price,
+.m-skin-basta .m-o-price .m-price {
   display: inline-block;
   width: fit-content;
   padding-bottom: 0.05rem;

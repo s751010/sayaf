@@ -11,6 +11,8 @@ import { useRef, useState } from "react";
 import { useDialog } from "@/lib/useDialog";
 import { SafeImage } from "@/components/ui";
 import { DishArtwork, artGround } from "@/components/menu/DishArtwork";
+import { Price } from "@/components/menu/DishCard";
+import type { PriceStyle } from "@/lib/themes";
 import { unitPrice, type Cart } from "@/components/menu/Cart";
 import { parseOptions } from "@/lib/options";
 import { displayAllergens } from "@/lib/allergens";
@@ -31,6 +33,7 @@ export function DishModal({
   en,
   cart,
   popular = false,
+  priceStyle = "plain",
   onClose,
 }: {
   dish: Dish;
@@ -38,6 +41,8 @@ export function DishModal({
   cart: Cart | null;
   /** ضمن الأكثر طلباً فعلياً — تُمرَّر من نفس مصدر شارة البطاقة. */
   popular?: boolean;
+  /** شكل السعر في الطابع (`design.priceStyle`) — كما في بطاقته. */
+  priceStyle?: PriceStyle;
   onClose: () => void;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
@@ -148,15 +153,23 @@ export function DishModal({
                 </span>
               )}
             </h3>
-            {(dish.price ?? 0) > 0 && (
-              <span
-                dir="ltr"
-                className="m-o-num shrink-0 text-lg font-black"
-                style={{ color: soldOut ? "var(--m-muted)" : "var(--m-text)", textDecoration: soldOut ? "line-through" : undefined }}
-              >
-                {formatPrice(dish.price ?? 0)} {en ? "SAR" : "ر.س"}
-              </span>
-            )}
+            {(dish.price ?? 0) > 0 &&
+              (soldOut ? (
+                <span
+                  dir="ltr"
+                  className="m-o-num shrink-0 text-lg font-black"
+                  style={{ color: "var(--m-muted)", textDecoration: "line-through" }}
+                >
+                  {formatPrice(dish.price ?? 0)} {en ? "SAR" : "ر.س"}
+                </span>
+              ) : (
+                // سعر البطاقة نفسه بعلامة الطابع (حلقة طباشير «سبّورة»، مكعّب سكّر «كرك»،
+                // علامات شبك «جمر»، ختم «فرن») — كان رقماً عارياً في الطوابع كلّها.
+                // `.m-o-price` نظير `.m-feature` في قواعد الطوابع (سطرٌ بسطر).
+                <span className="m-o-price shrink-0 pt-0.5">
+                  <Price dish={dish} xl style={priceStyle === "leader" ? "plain" : priceStyle} en={en} />
+                </span>
+              ))}
           </div>
           {dishDesc(dish, en) && (
             <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--m-muted)" }}>

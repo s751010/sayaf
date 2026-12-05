@@ -146,7 +146,8 @@
 }
 /* السعر في دائرةٍ مرسومة باليد — بيضاويّ غير منتظم بحدّين. */
 .m-skin-slate .m-card .m-price,
-.m-skin-slate .m-feature .m-price {
+.m-skin-slate .m-feature .m-price,
+.m-skin-slate .m-o-price .m-price {
   position: relative;
   display: inline-block;
   width: fit-content;
@@ -156,7 +157,8 @@
   isolation: isolate;
 }
 .m-skin-slate .m-card .m-price::before,
-.m-skin-slate .m-feature .m-price::before {
+.m-skin-slate .m-feature .m-price::before,
+.m-skin-slate .m-o-price .m-price::before {
   content: "";
   position: absolute;
   inset: -1px -3px;

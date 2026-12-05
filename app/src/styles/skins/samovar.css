@@ -121,7 +121,8 @@
 
 /* ── السعر: استكانةٌ صغيرة قبله (زجاجٌ مخصّر وشاي أحمر وحافّة مذهّبة) ── */
 .m-skin-samovar .m-card .m-price:not(.m-shine)::before,
-.m-skin-samovar .m-feature .m-price::before {
+.m-skin-samovar .m-feature .m-price::before,
+.m-skin-samovar .m-o-price .m-price::before {
   content: "";
   display: inline-block;
   width: 0.6em;

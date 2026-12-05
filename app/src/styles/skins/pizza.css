@@ -152,7 +152,8 @@
 
 /* ── السعر: ورقة ريحانٍ قبله ── */
 .m-skin-pizza .m-card .m-price:not(.m-shine)::before,
-.m-skin-pizza .m-feature .m-price::before {
+.m-skin-pizza .m-feature .m-price::before,
+.m-skin-pizza .m-o-price .m-price::before {
   content: "";
   display: inline-block;
   width: 0.62em;

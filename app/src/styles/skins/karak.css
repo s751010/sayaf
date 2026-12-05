@@ -209,7 +209,8 @@
 
 /* ── السعر: مكعّب سكّرٍ قبله ── */
 .m-skin-karak .m-card .m-price:not(.m-shine)::before,
-.m-skin-karak .m-feature .m-price::before {
+.m-skin-karak .m-feature .m-price::before,
+.m-skin-karak .m-o-price .m-price::before {
   content: "";
   display: inline-block;
   width: 0.56em;

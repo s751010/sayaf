@@ -135,7 +135,20 @@ function SaltMark({ en }: { en: boolean }) {
  * `leader` ليس شكلاً للسعر نفسه بل للمسافة قبله (الخطّ المنقّط)، فيُرسم كـ
  * `plain` هنا ويتكفّل تخطيط القائمة بالخطّ.
  */
-function Price({ dish, big, style, en }: { dish: Dish; big?: boolean; style: PriceStyle; en: boolean }) {
+export function Price({
+  dish,
+  big,
+  xl,
+  style,
+  en,
+}: {
+  dish: Dish;
+  big?: boolean;
+  /** نافذة الطبق: أكبر من بطاقته — وبالخطاطيف نفسها فيلبس علامة الطابع (`.m-o-price`). */
+  xl?: boolean;
+  style: PriceStyle;
+  en: boolean;
+}) {
   // «0 ر.س» يقرؤه الزبون «مجاناً» — صنفٌ بلا سعر (حسب الوزن، أو يُسأل عنه) بلا سعر معروض.
   if (!((dish.price ?? 0) > 0)) return null;
   const text = (
@@ -150,7 +163,7 @@ function Price({ dish, big, style, en }: { dish: Dish; big?: boolean; style: Pri
           // `m-shine` سطحُ لمعة: يعمل فقط في الطوابع التي تحمل `sheen`،
           // ولا يفعل شيئاً في غيرها ولا مع تقليل الحركة.
           "m-price m-shine whitespace-nowrap rounded-full px-2.5 py-0.5 font-black",
-          big ? "text-sm" : "text-xs"
+          xl ? "text-base" : big ? "text-sm" : "text-xs"
         )}
         style={{ background: "var(--m-accent)", color: "var(--m-on-accent)" }}
         dir="ltr"
@@ -161,7 +174,7 @@ function Price({ dish, big, style, en }: { dish: Dish; big?: boolean; style: Pri
   }
   return (
     <span
-      className={cn("m-price whitespace-nowrap font-black", big ? "text-base" : "text-sm")}
+      className={cn("m-price whitespace-nowrap font-black", xl ? "text-lg" : big ? "text-base" : "text-sm")}
       // `--m-accent-ink` لا التمييز نفسه: لون علامةٍ أصفر على طابعٍ أبيض كان
       // يكتب السعر بتباين 2.2:1 (انظر `readableOn`).
       style={{ color: "var(--m-price, var(--m-accent-ink, var(--m-accent)))" }}

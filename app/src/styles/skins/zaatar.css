@@ -86,7 +86,8 @@
 
 /* ── السعر: شارةٌ كملصق الكيس ── */
 .m-skin-zaatar .m-card .m-price.m-shine,
-.m-skin-zaatar .m-feature .m-price.m-shine {
+.m-skin-zaatar .m-feature .m-price.m-shine,
+.m-skin-zaatar .m-o-price .m-price.m-shine {
   padding: 0.15rem 0.6rem;
   border-radius: 6px;
 }

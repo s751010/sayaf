@@ -98,7 +98,8 @@
   border-radius: 0 0 1.3rem 1.3rem;
 }
 .m-skin-sabah .m-card .m-price.m-shine,
-.m-skin-sabah .m-feature .m-price.m-shine {
+.m-skin-sabah .m-feature .m-price.m-shine,
+.m-skin-sabah .m-o-price .m-price.m-shine {
   border-radius: 999px;
   padding: 0.15rem 0.7rem;
 }

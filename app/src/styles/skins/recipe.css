@@ -129,7 +129,8 @@
 }
 /* السعر بخطّ اليد وتحته خطّان. */
 .m-skin-recipe .m-card .m-price,
-.m-skin-recipe .m-feature .m-price {
+.m-skin-recipe .m-feature .m-price,
+.m-skin-recipe .m-o-price .m-price {
   display: inline-block;
   width: fit-content;
   padding-bottom: 0.1rem;

@@ -77,7 +77,8 @@
 /* ── بطاقة السوق: السعر وعدد الأصناف — رأسٌ مدبّب وثقبٌ للخيط ── */
 .m-skin-harbor .m-hb-tag,
 .m-skin-harbor .m-card .m-price:not(.m-shine),
-.m-skin-harbor .m-feature .m-price {
+.m-skin-harbor .m-feature .m-price,
+.m-skin-harbor .m-o-price .m-price {
   position: relative;
   display: inline-block;
   width: fit-content;
@@ -90,11 +91,13 @@
 }
 [dir="ltr"].m-skin-harbor .m-hb-tag,
 [dir="ltr"].m-skin-harbor .m-card .m-price:not(.m-shine),
-[dir="ltr"].m-skin-harbor .m-feature .m-price {
+[dir="ltr"].m-skin-harbor .m-feature .m-price,
+[dir="ltr"].m-skin-harbor .m-o-price .m-price {
   clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%);
 }
 .m-skin-harbor .m-card .m-price:not(.m-shine),
-.m-skin-harbor .m-feature .m-price {
+.m-skin-harbor .m-feature .m-price,
+.m-skin-harbor .m-o-price .m-price {
   margin: 2px 0;
   padding-block: 1px;
   padding-inline: 14px 8px;
@@ -102,7 +105,8 @@
 /* الثقب: نقطةٌ بلون الأرضية قرب الرأس. */
 .m-skin-harbor .m-hb-tag::before,
 .m-skin-harbor .m-card .m-price:not(.m-shine)::before,
-.m-skin-harbor .m-feature .m-price::before {
+.m-skin-harbor .m-feature .m-price::before,
+.m-skin-harbor .m-o-price .m-price::before {
   content: "";
   position: absolute;
   top: calc(50% - 2.5px);

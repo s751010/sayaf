@@ -147,7 +147,8 @@
 }
 /* السعر فقاعةٌ صفراء بحبرٍ أسود. */
 .m-skin-menuboard .m-card .m-price.m-shine,
-.m-skin-menuboard .m-feature .m-price.m-shine {
+.m-skin-menuboard .m-feature .m-price.m-shine,
+.m-skin-menuboard .m-o-price .m-price.m-shine {
   background: var(--m-accent-2) !important;
   color: var(--m-mb-ink) !important;
   --m-on-accent: var(--m-mb-ink);

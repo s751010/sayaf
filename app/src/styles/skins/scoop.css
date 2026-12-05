@@ -128,7 +128,8 @@
 
 /* ── السعر: شارةٌ مدوّرة كملصق النكهة ── */
 .m-skin-scoop .m-card .m-price.m-shine,
-.m-skin-scoop .m-feature .m-price.m-shine {
+.m-skin-scoop .m-feature .m-price.m-shine,
+.m-skin-scoop .m-o-price .m-price.m-shine {
   padding: 0.15rem 0.7rem;
   border-radius: 999px;
 }

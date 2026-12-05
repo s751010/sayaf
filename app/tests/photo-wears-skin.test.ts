@@ -28,3 +28,31 @@ describe("الصورة في نافذة الطبق تلبس الطابع", () => 
     expect(sheet).toMatch(/<DishArtwork[^>]*glyph=\{categoryIcon\(name\)\}/);
   });
 });
+
+describe("سعر نافذة الطبق يحمل علامة الطابع", () => {
+  const { readdirSync } = require("node:fs") as typeof import("node:fs");
+  const dir = new URL("../src/styles/skins/", import.meta.url);
+  const sheets: [string, string][] = [
+    ["menu-skins.css", read("styles/menu-skins.css")],
+    ...readdirSync(dir).map((f): [string, string] => [f, readFileSync(new URL(f, dir), "utf8")]),
+  ];
+
+  it.each(sheets)("%s: كلّ قاعدة سعرٍ لـ`.m-feature` لها نظيرٌ لـ`.m-o-price`", (_f, css) => {
+    const feature = [...css.matchAll(/([^\s,{}][^,{}]*?) \.m-feature (\.m-price[^,{]*)/g)].map(
+      (m) => `${m[1].trim()} .m-o-price ${m[2].trim()}`
+    );
+    for (const want of feature) expect(css).toContain(want);
+  });
+
+  it.each(sheets)("%s: `--m-price` على `.m-feature` يُعاد على `.m-o-price`", (_f, css) => {
+    for (const m of css.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+      if (!/\.m-feature\s*(,|$)/m.test(m[1]) || !/--m-price:/.test(m[2])) continue;
+      const skin = m[1].match(/\.m-skin-[\w-]+/)?.[0];
+      expect(css).toMatch(new RegExp(`\\${skin} \\.m-o-price \\{[^}]*--m-price:`));
+    }
+  });
+
+  it("النافذة تعرض السعر بمكوّن البطاقة نفسه داخل `.m-o-price`", () => {
+    expect(modal).toMatch(/<span className="m-o-price[^"]*">\s*<Price /);
+  });
+});

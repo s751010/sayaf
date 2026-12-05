@@ -148,7 +148,8 @@
   border-radius: 2px;
 }
 .m-skin-fatla .m-card .m-price.m-shine,
-.m-skin-fatla .m-feature .m-price.m-shine {
+.m-skin-fatla .m-feature .m-price.m-shine,
+.m-skin-fatla .m-o-price .m-price.m-shine {
   border-radius: 5px;
   padding: 0.15rem 0.6rem;
 }
