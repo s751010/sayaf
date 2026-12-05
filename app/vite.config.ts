@@ -19,6 +19,12 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
+  /**
+   * `jsqr` يستورده مسبار الطباعة في e2e وحده (`e2e/qr-probe.ts`)، فلا يكتشفه
+   * خادم التطوير إلا أثناء الفحص — فيعيد تحميل الصفحة في منتصف `page.evaluate`
+   * («Execution context was destroyed»). تجميعه مسبقاً يُسقط تلك الإعادة.
+   */
+  optimizeDeps: { include: ["jsqr"] },
   server: {
     fs: {
       /**

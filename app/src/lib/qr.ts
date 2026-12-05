@@ -1,11 +1,11 @@
 /**
- * توليد أكواد QR — مصدر واحد لصفحة الأكواد ولاستوديو البطاقات.
+ * أكواد QR صوراً — فوق محرّك الرسم الواحد (`lib/qrArt.ts`).
  *
  * كانت هذه الدوال داخل `pages/dashboard/Qr.tsx`، فلمّا احتاجها الاستوديو صار
  * أمامنا نسخُها أو نقلُها. نُقلت: كودان يُولَّدان بمنطقين مختلفين يعنيان أن
  * البطاقة قد تحمل كوداً لا يُقرأ بينما الصفحة تعرض واحداً يُقرأ.
  */
-import QRCode from "qrcode";
+import { paintQrArt, qrMatrix, type QrArt } from "./qrArt";
 
 export function loadImage(src: string, cors = false): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -20,51 +20,68 @@ export function loadImage(src: string, cors = false): Promise<HTMLImageElement> 
 }
 
 /**
- * كود QR بشعار المطعم في وسطه.
+ * كود QR صورةً (`data:` PNG) بالمقاس المطلوب **بالضبط** — فوق محرّك `qrArt`.
  *
- * الشعار يحجب جزءاً من الكود، لذا يرتفع تصحيح الأخطاء إلى `H` (يتحمّل ~٣٠٪ تلفاً)
- * **فقط حين يوجد شعار** — رفعه دائماً يزيد كثافة الوحدات بلا سبب فيصعب مسحه من
- * بعيد على الطاولة.
+ * الشعار يُحفر له مكانٌ بوحداتٍ كاملة ويرتفع التصحيح إلى `H` **حين يُحمَّل
+ * الشعار فعلاً** — رفعه دائماً يزيد كثافة الوحدات بلا سبب فيصعب مسحه من بعيد.
+ * وأي فشل (شعار لا يُحمَّل، أو CORS يلوّث اللوحة) **يعود بالكود بلا شعار**:
+ * كود بلا شعار خير من زرّ تنزيل لا يعمل.
  *
- * وأي فشل (شعار لا يُحمَّل، أو CORS يلوّث اللوحة) **يعود بالكود العادي**: كود
- * بلا شعار خير من زرّ تنزيل لا يعمل.
+ * `margin`: وحدات الهدوء داخل الصورة — ٤ للكود المستقلّ (المواصفة)، و٢ حين
+ * يجلس على لوحٍ أبيض يكمل الباقي (المنيو المطبوع).
  */
 export async function qrDataUrl(
   url: string,
   logo: string | null,
   size = 640,
-  colors: { dark?: string; light?: string } = {}
+  colors: { dark?: string; light?: string } = {},
+  opts: { art?: QrArt; margin?: number } = {}
 ): Promise<string> {
   const dark = colors.dark ?? "#141210";
   const light = colors.light ?? "#ffffff";
-  const base = await QRCode.toDataURL(url, {
-    width: size,
-    margin: 2,
-    color: { dark, light },
-    errorCorrectionLevel: logo ? "H" : "M",
-  });
-  if (!logo) return base;
-  try {
-    const [qrImg, logoImg] = await Promise.all([loadImage(base), loadImage(logo, true)]);
+  let img: HTMLImageElement | null = null;
+  if (logo) {
+    try {
+      img = await loadImage(logo, true);
+    } catch {
+      img = null;
+    }
+  }
+  const draw = (withLogo: HTMLImageElement | null) => {
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return base;
-    ctx.drawImage(qrImg, 0, 0, size, size);
+    if (!ctx) throw new Error("canvas");
+    const m = qrMatrix(url, { logo: !!withLogo });
+    paintQrArt(ctx, 0, 0, size, m, { dark, light, art: opts.art, logo: withLogo, margin: opts.margin ?? 2 });
+    return canvas.toDataURL("image/png");
+  };
+  try {
+    return draw(img);
+  } catch {
+    return draw(null);
+  }
+}
 
-    const box = Math.round(size * 0.2);
-    const at = Math.round((size - box) / 2);
-    const pad = Math.round(size * 0.015);
-    // خلفية بلون الكود الفاتح خلف الشعار: بدونها تختلط وحدات الكود بحوافّ الشعار
-    // فيفشل المسح. وتتبع لون الخلفية لا الأبيض دائماً كي تندمج في بطاقة ملوّنة.
-    ctx.fillStyle = light;
-    ctx.beginPath();
-    ctx.roundRect(at - pad, at - pad, box + pad * 2, box + pad * 2, pad * 2);
-    ctx.fill();
-    ctx.drawImage(logoImg, at, at, box, box);
+/**
+ * الشعار رابطَ بيانات (`data:` PNG) — ليُضمَّن في ملفّ SVG فيبقى ملفّاً واحداً.
+ * عبر canvas لا `fetch`: الصورة تمرّ بسياسة `img-src` التي يمرّ بها الشعار في
+ * كل مكان. ويُصغَّر إلى ٥١٢ — الشعار في قلب الكود لا يحتاج أكثر.
+ */
+export async function imageAsDataUrl(src: string): Promise<string | null> {
+  try {
+    const img = await loadImage(src, true);
+    const k = Math.min(1, 512 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * k));
+    canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * k));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/png");
   } catch {
-    return base;
+    return null;
   }
 }

@@ -134,7 +134,7 @@ describe("isNavActive — أبواب الأقسام", () => {
 
   it("الطباعة والتحليلات في تبويباتهما", () => {
     for (const p of ["/dashboard/qr", "/dashboard/print", "/dashboard/kit", "/dashboard/cards"]) {
-      expect(isNavActive(item("/dashboard/cards"), p), p).toBe(true);
+      expect(isNavActive(item("/dashboard/kit"), p), p).toBe(true);
     }
     for (const p of ["/dashboard/report", "/dashboard/loyalty", "/dashboard/analytics"]) {
       expect(isNavActive(item("/dashboard/analytics"), p), p).toBe(true);
@@ -144,7 +144,8 @@ describe("isNavActive — أبواب الأقسام", () => {
   it("الرئيسية تامّة المطابقة، ولا بادئة تتسرّب (`/dashboard/printer` ليس `print`)", () => {
     expect(isNavActive(item("/dashboard"), "/dashboard")).toBe(true);
     expect(isNavActive(item("/dashboard"), "/dashboard/dishes")).toBe(false);
-    expect(isNavActive(item("/dashboard/cards"), "/dashboard/printer")).toBe(false);
+    expect(isNavActive(item("/dashboard/kit"), "/dashboard/printer")).toBe(false);
+    expect(isNavActive(item("/dashboard/kit"), "/dashboard/kitchen")).toBe(false);
   });
 });
 
@@ -168,7 +169,7 @@ describe("الجوال: أربعة في الأسفل + «المزيد»", () => 
       "/dashboard",
       "/dashboard/dishes",
       "/dashboard/design",
-      "/dashboard/cards",
+      "/dashboard/kit",
     ]);
     expect(splitMobileNav(all(true)).primary.map((n) => n.to)).toEqual([
       "/dashboard",

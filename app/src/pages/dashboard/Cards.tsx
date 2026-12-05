@@ -1,5 +1,7 @@
 /**
- * استوديو بطاقات الكاشير — البطاقة جاهزة بهوية المطعم بدل أن يصمّمها التاجر.
+ * «صمّم بنفسك» — استوديو الستاندات والملصقات: الشكل × النمط × التخطيط × شكل
+ * الكود، بهوية المطعم بدل أن يصمّمها التاجر. (كان اسمه «بطاقات الكاشير» —
+ * يخلطه التاجر ببطاقة الولاء، ولم يكن للكاشير وحده.)
  *
  * المشكلة التي يحلّها: صفحة الأكواد تعطي التاجر كوداً عارياً، ثم عليه أن يفتح
  * Canva أو يذهب لمصمّم ليضعه في ستاند يليق بمطعمه. كثيرون لا يقطعون تلك الخطوة
@@ -18,6 +20,7 @@ import {
   CARD_STYLES,
   cardFileName,
   defaultLayout,
+  isRound,
   layoutsFor,
   mmToPx,
   renderCard,
@@ -28,6 +31,9 @@ import {
   type CardStyleId,
 } from "@/lib/cards";
 import { splitThemeId } from "@/lib/themes";
+import { DEFAULT_ART, type QrArt } from "@/lib/qrArt";
+import { downloadCanvas } from "@/lib/download";
+import { QrArtPicker } from "@/components/QrArtPicker";
 import { printGate, sheetHtml } from "@/lib/printKit";
 import { getMyMenus } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -68,6 +74,9 @@ function CardsInner() {
   const [headline, setHeadline] = useState("");
   const [useBrand, setUseBrand] = useState(false);
   const [bleed, setBleed] = useState(false);
+  /** ٦٠٠ DPI: ضعف الكثافة — لمطبعة أوفست أو ستاندٍ يُرى من قرب. */
+  const [hiRes, setHiRes] = useState(false);
+  const [art, setArt] = useState<QrArt>(DEFAULT_ART);
   const [busy, setBusy] = useState(false);
   const [drawing, setDrawing] = useState(true);
   /** طابع منيو التاجر — لنمط «ألوان منيوك». */
@@ -83,7 +92,7 @@ function CardsInner() {
   const locked = !gate.ready;
 
   useEffect(() => {
-    document.title = "بطاقاتي — كلاود منيو";
+    document.title = "صمّم بنفسك — كلاود منيو";
     // الطابع يعيش في `menus.theme` لا في المطعم، فنقرأ أول قائمة تحمل طابعاً.
     getMyMenus(restaurant.id)
       .then((ms) => setThemeId(splitThemeId(ms.find((m) => m.theme)?.theme ?? null).base))
@@ -114,6 +123,7 @@ function CardsInner() {
         table: table.trim() || null,
         promo: promo.trim() || null,
         headline: headline.trim() || undefined,
+        qrArt: art,
       }
     : null;
 
@@ -132,7 +142,7 @@ function CardsInner() {
     input?.size, input?.style, input?.layout, input?.useBrand, input?.bleed,
     input?.name, input?.logo, input?.emoji,
     input?.themeId, input?.brandHex, input?.url, input?.table, input?.promo,
-    input?.headline,
+    input?.headline, art.dot, art.eye,
   ]);
 
   useEffect(() => {
@@ -144,13 +154,12 @@ function CardsInner() {
     setBusy(true);
     try {
       const canvas = document.createElement("canvas");
-      await renderCard(canvas, input); // بدقة الطباعة الكاملة
-      const href = canvas.toDataURL("image/png");
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = cardFileName(slug, size, style, activeLayout);
-      a.click();
-      toast("نُزّلت البطاقة بدقة الطباعة ✓");
+      // بدقة الطباعة الكاملة — والعامل ٢ يعطي ٦٠٠ DPI بالدالّة نفسها (المعاينة
+      // عاملٌ أصغر منها؛ كلّ القياسات نِسبٌ من الضلع فلا يتغيّر التخطيط).
+      await renderCard(canvas, input, hiRes ? 2 : 1);
+      const name = cardFileName(slug, size, style, activeLayout).replace(/\.png$/, hiRes ? "-600dpi.png" : ".png");
+      await downloadCanvas(canvas, name);
+      toast(`نُزّلت البطاقة بدقة ${hiRes ? 600 : 300} DPI ✓`);
     } catch {
       toast("تعذّر التوليد. حاول مجدداً.", "err");
     } finally {
@@ -172,7 +181,7 @@ function CardsInner() {
       const w = window.open("", "_blank");
       if (!w) throw new Error("popup");
       // الصفحة نفسها لعدّة الطباعة — `sheetHtml` مصدرٌ واحد لقياس الورقة.
-      w.document.write(sheetHtml(png, meta.mm, meta.perSheet));
+      w.document.write(sheetHtml(png, meta.mm, meta.perSheet, "بطاقات للطباعة", isRound(size)));
       w.document.close();
       w.focus();
       setTimeout(() => w.print(), 500);
@@ -184,21 +193,25 @@ function CardsInner() {
   }
 
   const meta = sizeOf(size);
-  const printPx = `${mmToPx(meta.mm[0])}×${mmToPx(meta.mm[1])}`;
+  const dpi = hiRes ? 600 : 300;
+  const printPx = `${mmToPx(meta.mm[0], dpi)}×${mmToPx(meta.mm[1], dpi)}`;
 
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-black text-ink">بطاقاتي</h1>
+          <h1 className="font-display text-2xl font-black text-ink">صمّم بنفسك</h1>
           <p className="mt-1 text-sm text-dim">
-            بطاقة كاشير جاهزة بهوية مطعمك — نزّلها واطبعها، بلا مصمّم.
+            ستاند أو ملصق أو بوستر بهوية مطعمك — اختر الشكل والنمط وشكل الكود، ونزّله جاهزاً للمطبعة.
           </p>
         </div>
         <PreviewMenuButton slug={slug} label="عاين منيوك" />
       </div>
 
       <PrintTabs />
+      {/* تحت التبويبات كما في «كود QR» — لا داخل عمود المعاينة الثابت، حيث
+          كان يدفع زرّي التنزيل والطباعة خارج الشاشة. */}
+      {slug && <PrintGateNote gate={gate} />}
 
       {!slug ? (
         <div className="mt-6">
@@ -207,9 +220,57 @@ function CardsInner() {
           </ErrorNote>
         </div>
       ) : (
-        <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_auto]">
+        <div className="mt-6 lg:grid lg:grid-cols-[1fr_340px] lg:gap-5">
+          {/* المعاينة — **أولاً في الترتيب** وثابتةٌ أعلى الشاشة على الجوال: كانت
+              في آخر الصفحة، فيغيّر التاجر الشكل والنمط ولا يرى أثرهما إلا بالتمرير
+              إلى القاع. وعلى الحاسوب عمودٌ ثابت بجانب الخيارات كما كانت. */}
+          <div className="sticky top-14 z-20 -mx-4 mb-5 bg-page/95 px-4 pb-3 pt-2 backdrop-blur-lg sm:-mx-6 sm:px-6 lg:top-4 lg:z-auto lg:order-2 lg:mx-0 lg:mb-0 lg:self-start lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+            <div>
+              <Card className="flex items-center gap-3 lg:flex-col lg:gap-4">
+                <div className="relative shrink-0">
+                  <canvas
+                    ref={previewRef}
+                    className={cn(
+                      "max-h-[22vh] w-auto max-w-[45vw] shadow-2xl transition-opacity lg:max-h-[56vh] lg:max-w-full",
+                      isRound(size) ? "rounded-full" : "rounded-xl",
+                      drawing && "opacity-60"
+                    )}
+                    aria-label="معاينة البطاقة"
+                  />
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-2 lg:w-full lg:flex-none">
+                  <Button
+                    busy={busy}
+                    busyText="جارٍ التجهيز…"
+                    onClick={downloadPng}
+                    disabled={busy || locked}
+                    aria-describedby={locked ? PRINT_GATE_NOTE_ID : undefined}
+                    className="w-full py-3"
+                  >
+                    ⬇️ نزّل البطاقة
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={printSheet}
+                    disabled={busy || locked}
+                    aria-describedby={locked ? PRINT_GATE_NOTE_ID : undefined}
+                    className="w-full"
+                  >
+                    <Icon name="printer" size={15} /> اطبع ورقة ({meta.perSheet} في A4)
+                  </Button>
+                </div>
+
+                {/* المطبعة تسأل عن الدقة، فنكتبها بدل أن يخمّنها التاجر. */}
+                <p className="hidden text-center text-xs leading-relaxed text-faint lg:block">
+                  ملف PNG بدقة <b className="text-dim">{dpi} DPI</b> (<span dir="ltr">{printPx}</span> بكسل) —
+                  يقبله أي مطبعة. اطلب طباعته على ورق مقوّى أو ستاند أكريليك.
+                </p>
+              </Card>
+            </div>
+          </div>
+
           {/* عناصر التحكّم */}
-          <div className="flex flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-5 lg:order-1">
             <Card className="flex flex-col gap-3">
               <h2 className="font-display text-base font-extrabold text-ink">١. الشكل</h2>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -323,9 +384,17 @@ function CardsInner() {
               )}
             </Card>
 
+            <Card className="flex flex-col gap-3">
+              <div>
+                <h2 className="font-display text-base font-extrabold text-ink">٤. شكل الكود</h2>
+                <p className="mt-0.5 text-xs text-faint">يُرسم بمقاسه النهائي مباشرةً — حادٌّ في الطباعة مهما كبر.</p>
+              </div>
+              <QrArtPicker value={art} onChange={setArt} />
+            </Card>
+
             <Card className="grid gap-4 sm:grid-cols-2">
               <h2 className="font-display text-base font-extrabold text-ink sm:col-span-2">
-                ٤. لمسات اختيارية
+                ٥. لمسات اختيارية
               </h2>
               <Field label="رقم الطاولة" hint="يفتح المنيو على هذه الطاولة">
                 <Input
@@ -350,71 +419,48 @@ function CardsInner() {
                 />
               </Field>
             </Card>
-          </div>
-
-          {/* المعاينة */}
-          <div className="lg:w-[340px]">
-            <div className="lg:sticky lg:top-4">
-              <Card className="flex flex-col items-center gap-4">
-                <div className="relative">
-                  <canvas
-                    ref={previewRef}
-                    className={cn(
-                      "max-h-[62vh] w-auto max-w-full rounded-xl shadow-2xl transition-opacity",
-                      drawing && "opacity-60"
-                    )}
-                    aria-label="معاينة البطاقة"
-                  />
-                </div>
-                <PrintGateNote gate={gate} className="w-full" />
-                <div className="flex w-full flex-col gap-2">
-                  <Button
-                    busy={busy}
-                    busyText="جارٍ التجهيز…"
-                    onClick={downloadPng}
-                    disabled={busy || locked}
-                    aria-describedby={locked ? PRINT_GATE_NOTE_ID : undefined}
-                    className="w-full py-3"
-                  >
-                    ⬇️ نزّل البطاقة
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={printSheet}
-                    disabled={busy || locked}
-                    aria-describedby={locked ? PRINT_GATE_NOTE_ID : undefined}
-                    className="w-full"
-                  >
-                    <Icon name="printer" size={15} /> اطبع ورقة ({meta.perSheet} في A4)
-                  </Button>
-                </div>
-
-                <label className="flex w-full cursor-pointer items-start gap-2.5 rounded-xl border border-line p-3">
-                  <input
-                    type="checkbox"
-                    checked={bleed}
-                    onChange={(e) => setBleed(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[var(--c-gold)]"
-                  />
-                  <span>
-                    <span className="block text-sm font-bold text-ink">
-                      حدود قصّ للمطبعة ({BLEED_MM}mm)
-                    </span>
-                    <span className="mt-0.5 block text-xs text-faint">
-                      تمدّ الخلفية خارج حدّ القصّ وتضع علاماته. فعّلها إن أرسلتها لمطبعة —
-                      بدونها قد يظهر خطّ أبيض على الحافة عند أي انحراف في السكّين.
-                    </span>
+            {/* خيارات الملفّ في عمود الخيارات لا تحت المعاينة: العمود الثابت كان
+                يطول عن الشاشة فيختفي زرّ التنزيل أسفله (رصده e2e — «خارج الشاشة»). */}
+            <Card className="flex flex-col gap-3">
+              <h2 className="font-display text-base font-extrabold text-ink">٦. الملفّ</h2>
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line p-3">
+                <input
+                  type="checkbox"
+                  checked={bleed}
+                  onChange={(e) => setBleed(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--c-gold)]"
+                />
+                <span>
+                  <span className="block text-sm font-bold text-ink">
+                    حدود قصّ للمطبعة ({BLEED_MM}mm)
                   </span>
-                </label>
+                  <span className="mt-0.5 block text-xs text-faint">
+                    تمدّ الخلفية خارج حدّ القصّ وتضع علاماته. فعّلها إن أرسلتها لمطبعة —
+                    بدونها قد يظهر خطّ أبيض على الحافة عند أي انحراف في السكّين.
+                  </span>
+                </span>
+              </label>
 
-                {/* المطبعة تسأل عن الدقة، فنكتبها بدل أن يخمّنها التاجر. */}
-                <p className="text-center text-xs leading-relaxed text-faint">
-                  ملف PNG بدقة <b className="text-dim">300 DPI</b> ({printPx} بكسل) —
-                  يقبله أي مطبعة. اطلب طباعته على ورق مقوّى أو ستاند أكريليك.
-                </p>
-              </Card>
-            </div>
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line p-3">
+                <input
+                  type="checkbox"
+                  checked={hiRes}
+                  onChange={(e) => setHiRes(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--c-gold)]"
+                />
+                <span>
+                  <span className="block text-sm font-bold text-ink">دقّة فائقة (600 DPI)</span>
+                  <span className="mt-0.5 block text-xs text-faint">
+                    ضعف الكثافة — للستاند الكبير والبوستر ومطبعة الأوفست. الملفّ أكبر بأربع مرّات.
+                  </span>
+                </span>
+              </label>
+              <p className="text-xs leading-relaxed text-faint lg:hidden">
+                ملف PNG بدقة <b className="text-dim">{dpi} DPI</b> (<span dir="ltr">{printPx}</span> بكسل) — يقبله أي مطبعة.
+              </p>
+            </Card>
           </div>
+
         </div>
       )}
     </div>

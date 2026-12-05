@@ -98,14 +98,14 @@ export function printGate(menuDomain: string | null | undefined, url: string | n
 
 /* ── القطع الثلاث ────────────────────────────────────────────────────── */
 
-export type KitPieceId = "tent" | "stickers" | "counter";
+export type KitPieceId = "tent" | "stickers" | "round" | "counter";
 
 export interface KitPiece {
   id: KitPieceId;
   name: string;
   desc: string;
   /** قياس المحرّك (`CardSizeId`) — نصّاً هنا كي يبقى الملفّ خالصاً بلا canvas. */
-  size: "tent-a5" | "sticker" | "counter";
+  size: "tent-a5" | "sticker" | "round" | "counter";
   layout: "centered" | "framed";
   /** ما يُطبع في ورقة A4 واحدة — يحسبه `perSheet` في المحرّك. */
   sheet: boolean;
@@ -122,6 +122,7 @@ export interface KitPiece {
 export const KIT_PIECES: readonly KitPiece[] = [
   { id: "tent", name: "ستاند الطاولة", desc: "ورقة A5 تُطوى من المنتصف فتقف بوجهين", size: "tent-a5", layout: "centered", sheet: false },
   { id: "stickers", name: "ملصقات QR", desc: "ورقة A4 من الملصقات المربّعة — قصّها والصقها", size: "sticker", layout: "centered", sheet: true },
+  { id: "round", name: "ملصقات دائرية", desc: "للباب والأكواب والأكياس — تُقصّ دائرة", size: "round", layout: "centered", sheet: true },
   { id: "counter", name: "بطاقة الكاونتر", desc: "لستاند الأكريليك عند الكاشير", size: "counter", layout: "framed", sheet: false },
 ];
 
@@ -281,7 +282,13 @@ export function kitPalette(themeId: string | null, brandHex: string | null = nul
  * `@page{margin:8mm}` و`gap:6mm` هما ما يحسب عليه `perSheet` (`A4` في
  * `cards.ts`) — فلا يتغيّر أحدهما وحده.
  */
-export function sheetHtml(png: string, mm: [number, number], copies: number, title = "بطاقات للطباعة"): string {
+export function sheetHtml(
+  png: string,
+  mm: [number, number],
+  copies: number,
+  title = "بطاقات للطباعة",
+  round = false
+): string {
   const safeTitle = title.replace(/[<>&"']/g, "");
   const imgs = [...Array(Math.max(1, copies))].map(() => `<img src="${png}" alt="">`).join("");
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
@@ -289,7 +296,7 @@ export function sheetHtml(png: string, mm: [number, number], copies: number, tit
   @page{size:A4;margin:8mm}
   body{margin:0;display:flex;flex-wrap:wrap;gap:6mm;align-content:flex-start;justify-content:center}
   img{width:${mm[0]}mm;height:${mm[1]}mm;object-fit:contain;
-      outline:1px dashed #ccc;outline-offset:2mm;break-inside:avoid}
+      outline:1px dashed #ccc;outline-offset:2mm;break-inside:avoid${round ? ";border-radius:50%" : ""}}
 </style></head><body>${imgs}</body></html>`;
 }
 
