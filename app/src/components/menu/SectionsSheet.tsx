@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { MenuSheet } from "@/components/menu/chrome";
 import { itemsLabel, sectionCover } from "@/components/menu/SectionHeading";
-import { Icon } from "@/lib/icons";
+import { DishArtwork } from "@/components/menu/DishArtwork";
 import { categoryIcon } from "@/lib/categories";
 import { L } from "@/lib/menuLang";
 import { sectionLabel } from "@/lib/menuText";
@@ -61,16 +61,9 @@ function Tile({
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <span
-            className="flex h-full w-full items-center justify-center"
-            style={{
-              // رقعةٌ من لون التمييز لا لونٌ مكتوب — تلبس لون علامة التاجر.
-              background: "color-mix(in srgb, var(--m-accent) 14%, var(--m-bg-2))",
-              color: "var(--m-accent)",
-            }}
-          >
-            <Icon name={categoryIcon(name)} size={30} />
-          </span>
+          // بلا صورة: رسم الطبق نفسه بأرضية الطابع وصحنه (خشب «لاتيه»، مفرش «ريحان»)
+          // ورمز الشريط — كانت رقعةً مسطّحة واحدة في الطوابع كلّها.
+          <DishArtwork name={name} emoji={null} glyph={categoryIcon(name)} glyphSize={22} className="h-full w-full" />
         )}
       </div>
       <span className="flex flex-1 flex-col justify-center gap-0.5 px-3 py-2">
