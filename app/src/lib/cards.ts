@@ -41,7 +41,7 @@ import type { MenuSkin } from "./themes";
 /* ── القياسات ──────────────────────────────────────────────────────── */
 
 export type CardSizeId =
-  | "counter" | "tent" | "card" | "sticker" | "mini" | "round" | "a5" | "window" | "tent-a5";
+  | "counter" | "tent" | "card" | "sticker" | "mini" | "round" | "a5" | "window" | "tent-a5" | "a4" | "story";
 
 export interface CardSize {
   id: CardSizeId;
@@ -105,6 +105,11 @@ export const CARD_SIZES: CardSize[] = [
  */
 export const KIT_SIZES: CardSize[] = [
   size("tent-a5", "ستاند طاولة A5", [148, 210], "ورقة A5 تُطوى فتقف بوجهين A6"),
+  // A4 بنسبة A5 نفسها (√2) — تخطيطات A5 تصلحه كما هي، والمطبعة تطبعه بلا تكبير.
+  size("a4", "بوستر A4", [210, 297], "على الواجهة أو الجدار — يُقرأ من مترين"),
+  // ١٠٨٠×١٩٢٠ بكسل بالضبط عند ٣٠٠ DPI (٩١٫٤٤مم = ١٠٨٠ ÷ ٣٠٠ × ٢٥٫٤) — مقاس
+  // الستوري؛ ملفٌّ للشاشة لا للمقصّ.
+  size("story", "ستوري", [91.44, 162.56], "١٠٨٠×١٩٢٠ لستوري انستقرام وسناب"),
 ];
 
 /** ملصقٌ دائري: يُرسم داخل دائرة، وما حولها شفّاف ليُقصّ على حافّته. */
@@ -1063,6 +1068,8 @@ interface StackPlan {
   barH: number;
   /** نصف قطر شارة الشعار الراكبة على حافة الشريط السفلي (صفر لغيره). */
   badgeR: number;
+  /** ما بقي من الارتفاع بعد أن بلغ الكود حدّه بالعرض — الستوري يوسّطه به. */
+  slack: number;
 }
 
 /**
@@ -1153,6 +1160,7 @@ function planStack(
         headline: withHeadline ? { size: hSize, text: headline } : null,
         qr: Math.max(Math.min(qrMin, innerFrame), Math.round(qrBox)),
         tableH, promoSize, footerSize, gap, pad, inner: innerFrame, headerH, barH, badgeR,
+        slack: Math.max(0, room - Math.round(qrBox) * panel),
       };
     }
   }
@@ -1173,6 +1181,11 @@ async function paintStack(
   if (L === "framed") paintFrame(ctx, W, H, p, pad * 0.55);
 
   let y = pad * (L === "framed" ? 1.5 : 1.1);
+  /**
+   * الستوري ٩:١٦: الكود يبلغ حدّه بالعرض ويبقى ثلث الطول فارغاً تحته. والتطبيق
+   * يغطّي أعلى الشاشة (اسم الحساب) وأسفلها (خانة الردّ) — فالكتلة تتوسّط ما بينهما.
+   */
+  if (input.size === "story" && L !== "split" && L !== "banner") y += plan.slack / 2;
 
   if (L === "split") {
     /* كتلة ملوّنة تحمل الشعار والاسم — أقوى تمييز بصري بين التخطيطات. */

@@ -6,6 +6,7 @@ const tr: Record<string, string> = {
   "Add {name}": "{name} ekle",
   "Adults need on average {n} calories a day.": "Yetişkinler günde ortalama {n} kaloriye ihtiyaç duyar.",
   "All prices include 15% VAT.": "Tüm fiyatlara %15 KDV dahildir.",
+  "All sections": "Tüm bölümler",
   "Allergen guide": "Alerjen rehberi",
   "Allergens": "Alerjenler",
   "Allergens declared by the restaurant for each dish. If you have a severe allergy, please tell the staff.": "Her yemeğin alerjenleri restoran tarafından beyan edilmiştir. Ciddi bir alerjiniz varsa lütfen personele söyleyin.",

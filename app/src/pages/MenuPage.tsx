@@ -31,6 +31,7 @@ import { PickupTicket } from "@/components/menu/PickupTicket";
 import { allergenLabel, allergensTextLabel, buildAllergenIndex, dishName, restaurantTypeLabel, sectionLabel } from "@/lib/menuText";
 import { Chip, LangToggle, LAYOUT_CLASS, MenuSheet, sectionReserve } from "@/components/menu/chrome";
 import { SectionHeading, sectionCover } from "@/components/menu/SectionHeading";
+import { SECTIONS_SHEET_MIN, SectionsSheet } from "@/components/menu/SectionsSheet";
 import { inFrame } from "@/lib/useDialog";
 import { chargesVatOnTop } from "@/lib/vat";
 import { normalizeAr } from "@/lib/arabic";
@@ -134,6 +135,7 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
   const [search, setSearch] = useState("");
   const [activeCat, setActiveCat] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
   /**
    * استبعاد مسبّبات الحساسية.
    *
@@ -1206,6 +1208,21 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
                 ))}
               </div>
 
+              {/* «كل الأقسام»: الشريط يُمرَّر أفقياً فلا يرى الزبون إلا ثلاثة أقسام؛
+                  الشبكة تعرضها كلّها بغلافها وعدد أصنافها. */}
+              {categories.length >= SECTIONS_SHEET_MIN && !searchOpen && !search && (
+                <button
+                  type="button"
+                  onClick={() => setSectionsOpen(true)}
+                  aria-label={en ? L("All sections") : "كل الأقسام"}
+                  aria-haspopup="dialog"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border"
+                  style={{ borderColor: "var(--m-border)", color: "var(--m-muted)" }}
+                >
+                  <Icon name="grid" size={16} />
+                </button>
+              )}
+
               {searchOpen || search ? (
                 <input
                   autoFocus
@@ -1558,6 +1575,31 @@ export default function MenuPage({ demo }: { demo?: MenuData } = {}) {
           open={ordersOpen}
           closedLabel={closedLabel}
           prepMinutes={prepMinutes}
+        />
+      )}
+
+      {sectionsOpen && (
+        <SectionsSheet
+          restaurant={restaurant}
+          categories={categories}
+          active={activeCat}
+          en={en}
+          onClose={() => setSectionsOpen(false)}
+          onPick={(name) => {
+            setSectionsOpen(false);
+            // ⚠️ **بعد رجوع السجلّ لا قبله**: إغلاق النافذة يسحب إدخالها من السجلّ
+            // (`useDialog`)، والمتصفّح قد يستعيد موضع التمرير مع الرجوع فيُلغي
+            // القفزة. فننتظر `popstate`، ومهلةٌ احتياطاً (في الإطار لا سجلّ).
+            let done = false;
+            const go = () => {
+              if (done) return;
+              done = true;
+              setActiveCat(name);
+              document.getElementById(categoryId(name))?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+            };
+            window.addEventListener("popstate", () => requestAnimationFrame(go), { once: true });
+            window.setTimeout(go, 350);
+          }}
         />
       )}
 

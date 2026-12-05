@@ -331,7 +331,7 @@ test("بطاقة قوقل ماب: تنسخ الرابط العام لا رابط
  * فالوعد «لا يطبع» يُقاس بما يحدث فعلاً (الدرس ٤٨): صفر تنزيل وصفر نافذة طباعة
  * حتى مع ضغطٍ قسري على الزرّين — لا بخاصية `disabled` وحدها.
  */
-test("جاهز بطابعك: أربع قطع تُعايَن، والتنزيل والطباعة مطفآن قبل النطاق", async ({ page }) => {
+test("جاهز بطابعك: ستّ قطع تُعايَن، والتنزيل والطباعة مطفآن قبل النطاق", async ({ page }) => {
   const { crashes } = watch(page);
   await signedIn(page);
   await page.addInitScript(() => {
@@ -348,12 +348,13 @@ test("جاهز بطابعك: أربع قطع تُعايَن، والتنزيل �
 
   await expect(page.getByRole("heading", { name: "جاهز بطابعك" })).toBeVisible();
   const pieces = page.locator("[data-kit-piece]");
-  await expect(pieces).toHaveCount(4);
-  for (const id of ["tent", "stickers", "round", "counter"]) {
+  await expect(pieces).toHaveCount(6);
+  for (const id of ["tent", "stickers", "round", "counter", "poster", "story"]) {
     const piece = page.locator(`[data-kit-piece="${id}"]`);
     // المعاينة رُسمت فعلاً (لوحةٌ بأبعاد) — بالمحرّك نفسه الذي يُطبع به.
     await expect.poll(() => piece.locator("canvas").evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(100);
-    for (const name of [/نزّل PNG/, /اطبع/]) {
+    // الستوري ملفٌّ للشاشة — تنزيلٌ وحده بلا «اطبع».
+    for (const name of id === "story" ? [/نزّل PNG/] : [/نزّل PNG/, /اطبع/]) {
       const btn = piece.getByRole("button", { name });
       await expect(btn).toBeDisabled();
       await expect(btn).toHaveAttribute("aria-describedby", "print-gate-note");
@@ -435,9 +436,9 @@ test("عدّة الطباعة: كود كلّ قطعة يطابق مصفوفته 
       const m = await load("/e2e/qr-probe.ts");
       const out: { key: string; mismatches: number; modules: number; quiet: number; contrast: number; moduleMm: number }[] = [];
       for (const theme of themes) {
-        for (const size of ["tent-a5", "sticker", "round", "counter"] as const) {
+        for (const size of ["tent-a5", "sticker", "round", "counter", "a4", "story"] as const) {
           const faces = await m.probe({
-            size, layout: "centered", style: "brand", kit: true,
+            size, layout: size === "a4" || size === "counter" ? "framed" : "centered", style: "brand", kit: true,
             name: "مطعم مشراق للمأكولات الشعبية", logo: null, emoji: "☕",
             themeId: theme, brandHex: null, url: `${origin}/mishraq`,
           });
@@ -450,8 +451,8 @@ test("عدّة الطباعة: كود كلّ قطعة يطابق مصفوفته 
     },
     { themes, origin }
   );
-  // ١٢ طابعاً × (وجها الستاند + الملصق + الدائري + الكاونتر).
-  expect(faces).toHaveLength(60);
+  // ١٢ طابعاً × (وجها الستاند + الملصق + الدائري + الكاونتر + البوستر + الستوري).
+  expect(faces).toHaveLength(84);
   for (const f of faces) {
     expect(f.modules, f.key).toBeGreaterThan(400); // يثبت أنه وجد كوداً
     expect(f.mismatches, f.key).toBe(0);
@@ -481,10 +482,10 @@ test("أشكال الكود التسعة تُقرأ على كلّ قطعة — �
     let i = 0;
     for (const dot of ["square", "rounded", "dots"] as const) {
       for (const eye of ["square", "rounded", "circle"] as const) {
-        for (const size of ["sticker", "round", "mini", "counter", "card"] as const) {
+        for (const size of ["sticker", "round", "mini", "counter", "card", "story"] as const) {
           // يتناوب الشعار والنمط كي تمرّ كلّ تركيبةٍ بالحالتين عبر القياسات.
           const withLogo = i++ % 2 === 0;
-          const kit = size === "round" || size === "counter";
+          const kit = size === "round" || size === "counter" || size === "story";
           const got = await m.decodeCard({
             size, layout: "centered", style: kit ? "brand" : "dark", kit,
             name: "مطعم مشراق للمأكولات الشعبية", logo: withLogo ? logo : null, emoji: "☕",

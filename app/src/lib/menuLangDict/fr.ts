@@ -6,6 +6,7 @@ const fr: Record<string, string> = {
   "Add {name}": "Ajouter {name}",
   "Adults need on average {n} calories a day.": "Un adulte a besoin en moyenne de {n} calories par jour.",
   "All prices include 15% VAT.": "Tous les prix incluent la TVA de 15 %.",
+  "All sections": "Toutes les sections",
   "Allergen guide": "Guide des allergènes",
   "Allergens": "Allergènes",
   "Allergens declared by the restaurant for each dish. If you have a severe allergy, please tell the staff.": "Allergènes déclarés par le restaurant pour chaque plat. En cas d'allergie sévère, merci de prévenir le personnel.",

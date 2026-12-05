@@ -6,6 +6,7 @@ const id: Record<string, string> = {
   "Add {name}": "Tambah {name}",
   "Adults need on average {n} calories a day.": "Orang dewasa rata-rata butuh {n} kalori per hari.",
   "All prices include 15% VAT.": "Semua harga sudah termasuk PPN 15%.",
+  "All sections": "Semua bagian",
   "Allergen guide": "Panduan alergen",
   "Allergens": "Alergen",
   "Allergens declared by the restaurant for each dish. If you have a severe allergy, please tell the staff.": "Alergen setiap hidangan dinyatakan oleh restoran. Jika Anda punya alergi berat, mohon beri tahu staf.",
