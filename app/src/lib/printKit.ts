@@ -98,17 +98,19 @@ export function printGate(menuDomain: string | null | undefined, url: string | n
 
 /* ── القطع الثلاث ────────────────────────────────────────────────────── */
 
-export type KitPieceId = "tent" | "stickers" | "round" | "counter";
+export type KitPieceId = "tent" | "stickers" | "round" | "counter" | "poster" | "story";
 
 export interface KitPiece {
   id: KitPieceId;
   name: string;
   desc: string;
   /** قياس المحرّك (`CardSizeId`) — نصّاً هنا كي يبقى الملفّ خالصاً بلا canvas. */
-  size: "tent-a5" | "sticker" | "round" | "counter";
+  size: "tent-a5" | "sticker" | "round" | "counter" | "a4" | "story";
   layout: "centered" | "framed";
   /** ما يُطبع في ورقة A4 واحدة — يحسبه `perSheet` في المحرّك. */
   sheet: boolean;
+  /** ملفٌّ للشاشة (الستوري): لا طباعة ولا حدود قصّ — تنزيلٌ وحده. */
+  screen?: boolean;
 }
 
 /**
@@ -124,6 +126,8 @@ export const KIT_PIECES: readonly KitPiece[] = [
   { id: "stickers", name: "ملصقات QR", desc: "ورقة A4 من الملصقات المربّعة — قصّها والصقها", size: "sticker", layout: "centered", sheet: true },
   { id: "round", name: "ملصقات دائرية", desc: "للباب والأكواب والأكياس — تُقصّ دائرة", size: "round", layout: "centered", sheet: true },
   { id: "counter", name: "بطاقة الكاونتر", desc: "لستاند الأكريليك عند الكاشير", size: "counter", layout: "framed", sheet: false },
+  { id: "poster", name: "بوستر A4", desc: "للواجهة والجدار — كودٌ كبير يُقرأ من مترين", size: "a4", layout: "framed", sheet: false },
+  { id: "story", name: "ستوري انستقرام وسناب", desc: "بمقاس الستوري تماماً — انشر منيوك لمتابعيك", size: "story", layout: "centered", sheet: false, screen: true },
 ];
 
 /* ── لوحة الطابع محلولةَ التباين ──────────────────────────────────────── */

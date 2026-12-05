@@ -6,6 +6,7 @@ const tl: Record<string, string> = {
   "Add {name}": "Idagdag ang {name}",
   "Adults need on average {n} calories a day.": "Ang mga adult ay nangangailangan ng humigit-kumulang {n} calories bawat araw.",
   "All prices include 15% VAT.": "Kasama na sa lahat ng presyo ang 15% VAT.",
+  "All sections": "Lahat ng seksyon",
   "Allergen guide": "Gabay sa allergen",
   "Allergens": "Mga allergen",
   "Allergens declared by the restaurant for each dish. If you have a severe allergy, please tell the staff.": "Ang mga allergen ng bawat putahe ay idineklara ng restawran. Kung may malubha kang allergy, pakisabi sa staff.",

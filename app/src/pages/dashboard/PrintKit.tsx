@@ -18,6 +18,7 @@ import { downloadCanvas } from "@/lib/download";
 import { QrArtPicker } from "@/components/QrArtPicker";
 import { KIT_PIECES, kitFileName, printGate, sheetHtml, type KitPiece } from "@/lib/printKit";
 import { getTheme } from "@/lib/themes";
+import { SEASONS, getSeason, type SeasonId } from "@/lib/seasons";
 import { getMyMenus } from "@/lib/data";
 import { MENU_DOMAIN, menuUrl } from "@/lib/menuUrl";
 import { Icon } from "@/lib/icons";
@@ -32,7 +33,7 @@ export default function PrintKit() {
     <FeatureGate
       feature="cards"
       title="الطباعة الجاهزة تُفتح بالاشتراك"
-      desc="ستاند الطاولة وملصقات QR مربّعة ودائرية وبطاقة الكاونتر بطابع منيوك — جاهزة حتى 600 DPI. فعّل اشتراكك لتجهّزها."
+      desc="ستاند الطاولة وملصقات QR مربّعة ودائرية وبطاقة الكاونتر وبوستر A4 وستوري بطابع منيوك — جاهزة حتى 600 DPI. فعّل اشتراكك لتجهّزها."
     >
       <PrintKitInner />
     </FeatureGate>
@@ -49,6 +50,8 @@ function PrintKitInner() {
   const [bleed, setBleed] = useState(false);
   const [hiRes, setHiRes] = useState(false);
   const [art, setArt] = useState<QrArt>(DEFAULT_ART);
+  // المناسبة افتراضاً من زينة المنيو نفسها — ما اختاره التاجر للمنيو يلبسه الورق.
+  const [season, setSeason] = useState<SeasonId | null>(getSeason(restaurant.season)?.id ?? null);
 
   const slug = restaurant.slug?.trim() || null;
   // ⚠️ رابط الكود من مصدره وحده — `location.origin` مضيف اللوحة لا المنيو.
@@ -77,9 +80,11 @@ function PrintKitInner() {
             brandHex: null,
             url,
             qrArt: art,
+            // تهنئة المناسبة مكان الدعوة العامّة — والكود والاسم كما هما.
+            headline: season ? `${getSeason(season)!.greeting} · امسح المنيو` : undefined,
           }
         : null,
-    [url, theme, restaurant.name, restaurant.logo_image, restaurant.logo, art]
+    [url, theme, restaurant.name, restaurant.logo_image, restaurant.logo, art, season]
   );
 
   return (
@@ -88,7 +93,7 @@ function PrintKitInner() {
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-black text-ink">جاهز بطابعك</h1>
           <p className="mt-1 text-sm text-dim">
-            ستاند الطاولة وملصقات QR وبطاقة الكاونتر — بطابع منيوك
+            ستاند الطاولة وملصقات QR والكاونتر وبوستر وستوري — بطابع منيوك
             {themeName ? <> «{themeName}»</> : null} وشعارك، بلا مصمّم.
           </p>
         </div>
@@ -124,9 +129,30 @@ function PrintKitInner() {
                 hint="للملفّ الذي ترسله لمطبعة تقصّ بسكّين. ورقة «اطبع» على طابعة المكتب بلا حدود دائماً."
               />
             </div>
+            <div className="md:col-span-2">
+              <p className="mb-1.5 text-xs font-bold text-dim">المناسبة</p>
+              <div role="radiogroup" aria-label="المناسبة" className="flex flex-wrap gap-2">
+                {[{ id: null, name: "بلا مناسبة" }, ...SEASONS.map((s) => ({ id: s.id, name: s.name }))].map((s) => (
+                  <button
+                    key={s.id ?? "none"}
+                    type="button"
+                    role="radio"
+                    aria-checked={season === s.id}
+                    onClick={() => setSeason(s.id)}
+                    className={cn(
+                      "min-h-11 rounded-full border px-4 text-sm font-bold transition-colors",
+                      season === s.id ? "border-gold bg-gold text-on-gold" : "border-line text-dim hover:border-line-gold"
+                    )}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[11px] text-faint">تهنئة المناسبة تحلّ محلّ جملة الدعوة على كل القطع — والكود كما هو.</p>
+            </div>
           </Card>
 
-          <div className="mt-5 grid gap-5 md:grid-cols-2 2xl:grid-cols-4">
+          <div className="mt-5 grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
             {KIT_PIECES.map((piece) => (
               <PieceCard key={piece.id} piece={piece} base={base} bleed={bleed} hiRes={hiRes} ready={gate.ready} slug={slug} />
             ))}
@@ -185,8 +211,12 @@ function PieceCard({
     setBusy(true);
     try {
       // العامل ٢ = ٦٠٠ DPI بالدالّة نفسها — كلّ القياسات نِسبٌ من الضلع.
-      const canvas = await full(bleed, hiRes ? 2 : 1);
-      await downloadCanvas(canvas, kitFileName(slug, piece.id, bleed).replace(/\.png$/, hiRes ? "-600dpi.png" : ".png"));
+      // الستوري ملفٌّ للشاشة: بلا حدود قصّ، وبمقاسه ١٠٨٠×١٩٢٠ لا ضعفه.
+      const canvas = piece.screen ? await full(false, 1) : await full(bleed, hiRes ? 2 : 1);
+      await downloadCanvas(
+        canvas,
+        kitFileName(slug, piece.id, bleed && !piece.screen).replace(/\.png$/, hiRes && !piece.screen ? "-600dpi.png" : ".png")
+      );
     } catch {
       toast("تعذّر التوليد. حاول مجدداً.", "err");
     } finally {
@@ -213,7 +243,16 @@ function PieceCard({
     }
   }
 
-  const sheetNote = piece.sheet ? `${meta.perSheet} في ورقة A4` : piece.size === "tent-a5" ? "يُطوى من المنتصف" : "واحدة في A4";
+  const sheetNote = piece.screen
+    ? "للنشر لا للطباعة"
+    : piece.sheet
+      ? `${meta.perSheet} في ورقة A4`
+      : piece.size === "tent-a5"
+        ? "يُطوى من المنتصف"
+        : piece.size === "a4"
+          ? "ورقة A4 كاملة"
+          : "واحدة في A4";
+  const dpi = hiRes && !piece.screen ? 600 : 300;
 
   return (
     <section data-kit-piece={piece.id} aria-label={piece.name}>
@@ -223,7 +262,9 @@ function PieceCard({
         <p className="mt-0.5 text-xs text-faint">{piece.desc}</p>
         <p className="mt-1 text-[11px] text-faint">
           <span dir="ltr">
-            {meta.mm[0]}×{meta.mm[1]} mm · {mmToPx(meta.mm[0], hiRes ? 600 : 300)}×{mmToPx(meta.mm[1], hiRes ? 600 : 300)} px · {hiRes ? 600 : 300} DPI
+            {piece.screen
+              ? `${mmToPx(meta.mm[0])}×${mmToPx(meta.mm[1])} px`
+              : `${meta.mm[0]}×${meta.mm[1]} mm · ${mmToPx(meta.mm[0], dpi)}×${mmToPx(meta.mm[1], dpi)} px · ${dpi} DPI`}
           </span>{" "}
           · {sheetNote}
         </p>
@@ -256,15 +297,17 @@ function PieceCard({
         >
           <Icon name="download" size={15} /> نزّل PNG
         </Button>
-        <Button
-          variant="outline"
-          className="flex-1"
-          onClick={print}
-          disabled={!ready || busy || !input}
-          aria-describedby={ready ? undefined : PRINT_GATE_NOTE_ID}
-        >
-          <Icon name="printer" size={15} /> اطبع
-        </Button>
+        {!piece.screen && (
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={print}
+            disabled={!ready || busy || !input}
+            aria-describedby={ready ? undefined : PRINT_GATE_NOTE_ID}
+          >
+            <Icon name="printer" size={15} /> اطبع
+          </Button>
+        )}
       </div>
     </Card>
     </section>

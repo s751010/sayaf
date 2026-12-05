@@ -85,7 +85,7 @@ app/src/
     dashboard/          Dashboard(shell) Overview Dishes Menus Orders Design Cards Qr
                         Analytics Loyalty Billing Settings Tabs
                         Kitchen (شاشة الكاشير `/dashboard/kitchen` — بلا غلاف، لوح الكاونتر)
-                        الطباعة بأربعة تبويبات بترتيب الحاجة (§17، ٢٠٢٦/١٢/٠٥): PrintKit «جاهز بطابعك» `/dashboard/kit` (باب «الطباعة»: ستاند A5 · ملصقات مربّعة ودائرية · كاونتر بطابع المنيو) ⇐ Cards «صمّم بنفسك» ⇐ Qr «كود QR» (PNG حتى 4K وSVG بالشعار) ⇐ PrintMenu «المنيو الورقي» — **التنزيل والطباعة مطفآن قبل النطاق**
+                        الطباعة بأربعة تبويبات بترتيب الحاجة (§17، ٢٠٢٦/١٢/٠٥): PrintKit «جاهز بطابعك» `/dashboard/kit` (باب «الطباعة»: ستاند A5 · ملصقات مربّعة ودائرية · كاونتر · بوستر A4 · ستوري — بطابع المنيو وبتهنئة المناسبة) ⇐ Cards «صمّم بنفسك» ⇐ Qr «كود QR» (PNG حتى 4K وSVG بالشعار، وإطار بدعوة) ⇐ PrintMenu «المنيو الورقي» — **التنزيل والطباعة مطفآن قبل النطاق**
                         Setup + setup/ («إعداد منيوك» `/dashboard/setup` بعد إنشاء المطعم:
                         أصناف ⇐ طابع ⇐ شعار ⇐ نشر — المنطق خالص في `lib/setup.ts`)
                         Nutrition (الامتثال، §26) · PrintMenu (المنيو المطبوع A4 + CSV، §26)
@@ -103,6 +103,7 @@ app/src/
     menu/LogoMark.tsx    الشعار أو حرف الاسم (`monogramOf`) — تحمله كل الترويسات
     menu/SectionHeading.tsx عنوان القسم بشكل كل طابع + غلافه من صور أطباقه (`sectionCover`) وعدد أصنافه
     menu/DishCard.tsx    بطاقة الطبق بأربعة تخطيطات (شبكة/قائمة/عرض/سحب أفقي)
+    menu/SectionsSheet.tsx «كل الأقسام»: شبكة الأقسام بغلافها وعدد أصنافها — من أربعة أقسام
     menu/DishOfTheDay.tsx بطاقة «طبق اليوم» للطبق المميّز الأول
     menu/ThemePreview.tsx معاينة الطابع المصغّرة في اللوحة
     menu/chrome.tsx      قِطَع المنيو الصغيرة: Chip · MenuSheet · SectionHeading · mFont
@@ -202,6 +203,7 @@ app/src/
     printKit.ts         عدّة الطباعة: `printGate` (لا طباعة قبل النطاق) · `kitPalette` (الطابع محلولَ التباين على أرضية الورق) · القطع — خالص
     printMotifs.ts      «حافّة» كلّ طابع على الورق (دفتر جلد · فاتورة · نيون · شُرفات نجدية…) — في حزامٍ لا يبلغه نصّ
     qrArt.ts            **محرّك الكود الواحد** (§17): مصفوفة ⇐ أشكال (٣ أجسام × ٣ عيون) ⇐ canvas وSVG — وحداتٌ بعددٍ صحيح من البكسلات، ونافذة شعار محفورة، وكلّ شكلٍ يفكّه `jsQR` في الفحص
+    qrFrame.ts          إطار الكود بدعوة («امسح للمنيو») — خارج منطقة الهدوء دائماً، PNG وSVG
     qr.ts               الكود صورةً (`qrDataUrl`) والشعار رابطَ بيانات (`imageAsDataUrl`) — فوق `qrArt`
     download.ts         تنزيل PNG/SVG عبر Blob (صور 4K و٦٠٠ DPI)
     facts.ts            أرقام المنتج المعروضة (طوابع · قياسات · DPI)

@@ -6,6 +6,7 @@ const hi: Record<string, string> = {
   "Add {name}": "{name} जोड़ें",
   "Adults need on average {n} calories a day.": "वयस्कों को औसतन रोज़ {n} कैलोरी चाहिए।",
   "All prices include 15% VAT.": "सभी कीमतों में 15% VAT शामिल है।",
+  "All sections": "सभी सेक्शन",
   "Allergen guide": "एलर्जी गाइड",
   "Allergens": "एलर्जी तत्व",
   "Allergens declared by the restaurant for each dish. If you have a severe allergy, please tell the staff.": "हर डिश के एलर्जी तत्व रेस्टोरेंट ने बताए हैं। अगर आपको गंभीर एलर्जी है तो कृपया स्टाफ़ को बताएं।",

@@ -5,7 +5,8 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { imageAsDataUrl, loadImage, qrDataUrl } from "@/lib/qr";
-import { DEFAULT_ART, paintQrArt, pngSide, qrMatrix, qrSvg, type QrArt } from "@/lib/qrArt";
+import { DEFAULT_ART, qrMatrix, type QrArt } from "@/lib/qrArt";
+import { QR_CTAS, QR_FRAMES, framedSize, framedSvg, paintFramed, type QrFrame } from "@/lib/qrFrame";
 import { downloadCanvas, downloadText } from "@/lib/download";
 import { qrSafeColor } from "@/lib/themes";
 import { Button, Card, ErrorNote, Field, Input, Switch, useToast } from "@/components/ui";
@@ -44,6 +45,19 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
+/** رسمٌ صغير لكلّ إطار — يُرى الفرق قبل الضغط. */
+function FrameGlyph({ frame }: { frame: QrFrame }) {
+  return (
+    <svg viewBox="0 0 20 24" width="16" height="19" aria-hidden="true" className="shrink-0">
+      {frame === "band" && <rect x="1" y="1" width="18" height="22" rx="3" fill="currentColor" />}
+      <rect x="3" y="3" width="14" height="14" rx="1.5" fill={frame === "band" ? "#fff" : "none"} stroke="currentColor" strokeWidth={frame === "band" ? 0 : 1.4} />
+      <rect x="6" y="6" width="3" height="3" fill="currentColor" />
+      <rect x="11" y="11" width="3" height="3" fill="currentColor" />
+      {frame === "pill" && <rect x="4" y="19" width="12" height="4" rx="2" fill="currentColor" />}
+    </svg>
+  );
+}
+
 export default function Qr() {
   const { restaurant } = useDashboard();
   const toast = useToast();
@@ -55,6 +69,9 @@ export default function Qr() {
   const [withLogo, setWithLogo] = useState(true);
   const [art, setArt] = useState<QrArt>(DEFAULT_ART);
   const [target, setTarget] = useState<number>(2048);
+  // الإطار بدعوة افتراضاً: كودٌ عارٍ على طاولة يُقرأ زينة لا دعوة.
+  const [frame, setFrame] = useState<QrFrame>("band");
+  const [cta, setCta] = useState<string>(QR_CTAS[0]);
 
   // slug قد يكون null نظرياً؛ توليد كود يشير إلى «/null» أسوأ من عدم توليده.
   const slug = restaurant.slug?.trim() || null;
@@ -86,23 +103,43 @@ export default function Qr() {
   const [brandQr, setBrandQr] = useState(true);
   const dark = brandQr && restaurant.cover_color ? qrSafeColor(restaurant.cover_color) : "#141210";
 
+  /** لوحةٌ بالكود وإطاره — المعاينة والملفّ من الدالّة نفسها، والمقاس وحده يختلف. */
+  async function renderFramed(px: number): Promise<HTMLCanvasElement> {
+    let img: HTMLImageElement | null = null;
+    if (logo) img = await loadImage(logo, true).catch(() => null);
+    const m = qrMatrix(url!, { logo: !!img });
+    const { unit, w, h } = framedSize(m.n, frame, px);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas");
+    await paintFramed(ctx, m, unit, { dark, light: "#ffffff", art, logo: img, frame, cta });
+    return canvas;
+  }
+
   // المعاينة بالمحرّك نفسه وبهدوء المواصفة كاملاً — كما سيُنزَّل.
   useEffect(() => {
     if (!url) return setPreview("");
     let active = true;
-    qrDataUrl(url, logo, 720, { dark, light: "#ffffff" }, { art, margin: 4 })
-      .then((d) => active && setPreview(d))
-      .catch(() => active && setPreview(""));
+    renderFramed(720)
+      .then((c) => active && setPreview(c.toDataURL("image/png")))
+      .catch(() => {
+        // شعارٌ من نطاقٍ يمنع القراءة يلوّث اللوحة — فالمعاينة بلا شعار لا فارغة.
+        qrDataUrl(url, null, 720, { dark, light: "#ffffff" }, { art, margin: 4 })
+          .then((d) => active && setPreview(d))
+          .catch(() => active && setPreview(""));
+      });
     return () => {
       active = false;
     };
-  }, [url, logo, dark, art.dot, art.eye]);
+  }, [url, logo, dark, art.dot, art.eye, frame, cta]);
 
   const spec = useMemo(() => {
     if (!url) return null;
     const m = qrMatrix(url, { logo: !!logo });
-    return { ...pngSide(m, target), n: m.n };
-  }, [url, logo, target]);
+    return framedSize(m.n, frame, target);
+  }, [url, logo, target, frame]);
 
   const fileBase = `qr-${slug}${table ? `-table-${table}` : ""}`;
 
@@ -110,17 +147,8 @@ export default function Qr() {
     if (locked || !url) return;
     setBusy(true);
     try {
-      let img: HTMLImageElement | null = null;
-      if (logo) img = await loadImage(logo, true).catch(() => null);
-      const m = qrMatrix(url, { logo: !!img });
-      const { side } = pngSide(m, target);
-      const canvas = document.createElement("canvas");
-      canvas.width = side;
-      canvas.height = side;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("canvas");
-      paintQrArt(ctx, 0, 0, side, m, { dark, light: "#ffffff", art, logo: img });
-      await downloadCanvas(canvas, `${fileBase}-${side}px.png`);
+      const canvas = await renderFramed(target);
+      await downloadCanvas(canvas, `${fileBase}-${canvas.width}x${canvas.height}.png`);
       // نزّل كوداً ⇒ نيّة وضعه على طاولة. أقرب إشارة عندنا إلى «سيُستعمَل فعلاً».
       track("qr_downloaded");
     } catch {
@@ -137,7 +165,7 @@ export default function Qr() {
       // الشعار مضمَّنٌ في الملفّ (`data:`) — ملفٌّ واحد يُرسل للمطبعة كما هو.
       const logoHref = logo ? await imageAsDataUrl(logo) : null;
       const m = qrMatrix(url, { logo: !!logoHref });
-      downloadText(qrSvg(m, { dark, light: "#ffffff", art, logoHref }), "image/svg+xml", `${fileBase}.svg`);
+      downloadText(framedSvg(m, { dark, light: "#ffffff", art, logoHref, frame, cta }), "image/svg+xml", `${fileBase}.svg`);
       track("qr_downloaded");
     } catch {
       toast("تعذّر التوليد.", "err");
@@ -242,9 +270,56 @@ export default function Qr() {
             <QrArtPicker value={art} onChange={setArt} />
           </Card>
 
+          <Card className="flex flex-col gap-4">
+            <div>
+              <h2 className="font-display text-base font-extrabold text-ink">٣. الإطار والدعوة</h2>
+              <p className="mt-1 text-xs leading-relaxed text-faint">
+                جملة قصيرة ملاصقة للكود تقول للزبون ماذا يفعل — الإطار خارج هامش الكود دائماً فلا يمسّ قراءته.
+              </p>
+            </div>
+            <div role="radiogroup" aria-label="شكل الإطار" className="grid grid-cols-3 gap-2">
+              {QR_FRAMES.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={frame === f.id}
+                  onClick={() => setFrame(f.id)}
+                  className={cn(
+                    "flex min-h-11 items-center justify-center gap-2 rounded-xl border px-2 py-2 text-sm font-bold transition-colors",
+                    frame === f.id ? "border-gold bg-gold/10 text-ink" : "border-line text-dim hover:border-line-gold"
+                  )}
+                >
+                  <FrameGlyph frame={f.id} />
+                  {f.name}
+                </button>
+              ))}
+            </div>
+            {frame !== "none" && (
+              <div role="radiogroup" aria-label="جملة الدعوة" className="flex flex-wrap gap-2">
+                {QR_CTAS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={cta === c}
+                    onClick={() => setCta(c)}
+                    dir={/[a-z]/i.test(c) ? "ltr" : "rtl"}
+                    className={cn(
+                      "min-h-11 rounded-full border px-4 text-sm font-bold transition-colors",
+                      cta === c ? "border-gold bg-gold text-on-gold" : "border-line text-dim hover:border-line-gold"
+                    )}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
+          </Card>
+
           {(restaurant.logo_image?.trim() || restaurant.cover_color) && (
             <Card className="flex flex-col gap-3">
-              <h2 className="font-display text-base font-extrabold text-ink">٣. الهوية</h2>
+              <h2 className="font-display text-base font-extrabold text-ink">٤. الهوية</h2>
               {restaurant.logo_image?.trim() && (
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel2 px-4 py-3">
                   <div>
@@ -284,7 +359,7 @@ export default function Qr() {
           <div className="flex flex-col gap-4 lg:sticky lg:top-4">
             <Card className="flex flex-col items-center gap-3 bg-white p-6">
               {preview ? (
-                <img src={preview} alt="QR" width={720} height={720} className="h-auto w-full max-w-72" />
+                <img src={preview} alt="QR" className="h-auto max-h-96 w-full max-w-72 object-contain" />
               ) : (
                 <p className="py-20 text-sm text-faint">جارٍ التوليد…</p>
               )}
@@ -312,7 +387,7 @@ export default function Qr() {
               </div>
               {spec && (
                 <p className="text-[11px] leading-relaxed text-faint">
-                  <span dir="ltr">{spec.side}×{spec.side} px</span> — كل مربّع{" "}
+                  <span dir="ltr">{spec.w}×{spec.h} px</span> — كل مربّع{" "}
                   <span dir="ltr">{spec.unit}×{spec.unit}</span> بكسل بالضبط، بلا تنعيم ولا حوافّ رمادية.
                 </p>
               )}
@@ -326,6 +401,7 @@ export default function Qr() {
               </div>
               <p className="text-[11px] leading-relaxed text-faint">
                 <b className="text-dim">SVG</b> متّجه بلا بكسل أصلاً — يُكبَّر للوحة شارع، والشعار داخله. أرسله للمطبعة.
+                {frame !== "none" && " (جملة الدعوة فيه بخطّ جهاز المطبعة — وPNG بخطّنا نفسه.)"}
               </p>
             </Card>
           </div>

@@ -27,7 +27,7 @@ import {
 import { hasMotif } from "@/lib/printMotifs";
 import { ALL_THEMES, getTheme } from "@/lib/themes";
 import { MENU_DOMAIN, menuUrl } from "@/lib/menuUrl";
-import { CARD_SIZES, KIT_SIZES, perSheet, sizeOf } from "@/lib/cards";
+import { CARD_SIZES, KIT_SIZES, mmToPx, perSheet, sizeOf } from "@/lib/cards";
 import { CARD_SIZE_COUNT } from "@/lib/facts";
 
 describe("printGate — لا طباعة قبل النطاق النهائي", () => {
@@ -160,9 +160,13 @@ describe("خطّ العرض بالوزن الذي يملكه", () => {
   });
 });
 
-describe("القطع الأربع", () => {
-  it("ستاند الطاولة A5 يُطوى إلى وجهين A6 · ملصقات ٨٠مم ستّة في A4 · دائرية ٧٠مم ستّة · كاونتر ١٠٠×١٥٠", () => {
-    expect(KIT_PIECES.map((p) => p.id)).toEqual(["tent", "stickers", "round", "counter"]);
+describe("القطع الستّ", () => {
+  it("ستاند الطاولة A5 يُطوى إلى وجهين A6 · ملصقات ٨٠مم ستّة في A4 · دائرية ٧٠مم ستّة · كاونتر ١٠٠×١٥٠ · بوستر A4 · ستوري", () => {
+    expect(KIT_PIECES.map((p) => p.id)).toEqual(["tent", "stickers", "round", "counter", "poster", "story"]);
+    expect(sizeOf("a4").mm).toEqual([210, 297]);
+    // الستوري ١٠٨٠×١٩٢٠ بالضبط عند ٣٠٠ DPI — لا تكبير ولا قصّ في التطبيق.
+    expect([mmToPx(sizeOf("story").mm[0]), mmToPx(sizeOf("story").mm[1])]).toEqual([1080, 1920]);
+    expect(KIT_PIECES.filter((p) => p.screen).map((p) => p.id)).toEqual(["story"]);
     expect(sizeOf("round").mm).toEqual([70, 70]);
     expect(sizeOf("round").perSheet).toBe(6);
     expect(sizeOf("tent-a5").mm).toEqual([148, 210]);
@@ -175,10 +179,10 @@ describe("القطع الأربع", () => {
   });
 
   it("قياس العدّة خارج قائمة الاستوديو — و«من نحن» يعدّ تلك (`CARD_SIZE_COUNT`)", () => {
-    expect(CARD_SIZES.map((s) => s.id)).not.toContain("tent-a5");
+    for (const id of ["tent-a5", "a4", "story"]) expect(CARD_SIZES.map((s) => s.id)).not.toContain(id);
     expect(CARD_SIZES).toHaveLength(CARD_SIZE_COUNT);
     expect(sizeOf("mini").perSheet).toBe(15);
-    expect(KIT_SIZES.map((s) => s.id)).toEqual(["tent-a5"]);
+    expect(KIT_SIZES.map((s) => s.id)).toEqual(["tent-a5", "a4", "story"]);
   });
 
   it("لكلّ طابعٍ في المُنتقي حافّةٌ مطبوعة — لا طابع يخرج بطاقةً ملوّنة فحسب", () => {

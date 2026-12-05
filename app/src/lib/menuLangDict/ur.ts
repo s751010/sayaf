@@ -6,6 +6,7 @@ const ur: Record<string, string> = {
   "Add {name}": "{name} شامل کریں",
   "Adults need on average {n} calories a day.": "بالغوں کو روزانہ اوسطاً {n} کیلوریز درکار ہوتی ہیں۔",
   "All prices include 15% VAT.": "تمام قیمتوں میں 15% ویٹ شامل ہے۔",
+  "All sections": "تمام حصے",
   "Allergen guide": "الرجی گائیڈ",
   "Allergens": "الرجی کے اجزاء",
   "Allergens declared by the restaurant for each dish. If you have a severe allergy, please tell the staff.": "ہر ڈش کے الرجی اجزاء ریستوران نے بتائے ہیں۔ اگر آپ کو شدید الرجی ہے تو براہ کرم عملے کو بتائیں۔",

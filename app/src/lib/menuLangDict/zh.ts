@@ -6,6 +6,7 @@ const zh: Record<string, string> = {
   "Add {name}": "添加{name}",
   "Adults need on average {n} calories a day.": "成年人平均每天需要 {n} 卡路里。",
   "All prices include 15% VAT.": "所有价格均含 15% 增值税。",
+  "All sections": "全部分类",
   "Allergen guide": "过敏原指南",
   "Allergens": "过敏原",
   "Allergens declared by the restaurant for each dish. If you have a severe allergy, please tell the staff.": "每道菜的过敏原由餐厅申报。如有严重过敏，请告知工作人员。",
