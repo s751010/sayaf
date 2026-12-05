@@ -45,10 +45,12 @@ export const DASHBOARD_NAV: readonly NavItem[] = [
   { to: "/dashboard/nutrition", label: "الامتثال", icon: "flame" },
   { to: "/dashboard/design", label: "التصميم", icon: "palette" },
   {
-    to: "/dashboard/cards",
+    // يفتح على «جاهز بطابعك»: أسرع طريقٍ إلى ستاندٍ يليق، والباقي تبويبات
+    // بترتيب الحاجة — صمّم بنفسك ⇐ الكود وحده ⇐ المنيو الورقي (٢٠٢٦/١٢/٠٥).
+    to: "/dashboard/kit",
     label: "الطباعة",
     icon: "printer",
-    also: ["/dashboard/qr", "/dashboard/print", "/dashboard/kit"],
+    also: ["/dashboard/cards", "/dashboard/qr", "/dashboard/print"],
   },
   {
     to: "/dashboard/analytics",
@@ -124,7 +126,7 @@ const MOBILE_PRIORITY = [
   "/dashboard/dishes",
   "/dashboard/orders",
   "/dashboard/design",
-  "/dashboard/cards",
+  "/dashboard/kit",
 ] as const;
 
 export const MOBILE_SLOTS = 4;

@@ -27,7 +27,7 @@ export const THEMES_LABEL =
   THEME_COUNT >= 3 && THEME_COUNT <= 10 ? `${THEME_COUNT} طوابع` : `${THEME_COUNT} طابعاً`;
 
 /** قياسات بطاقة الكاشير — `CARD_SIZES` في `lib/cards.ts`. */
-export const CARD_SIZE_COUNT = 6;
+export const CARD_SIZE_COUNT = 8;
 
 /** دقّة ملفّ الطباعة — `mmToPx` في `lib/cards.ts`. */
 export const PRINT_DPI = 300;

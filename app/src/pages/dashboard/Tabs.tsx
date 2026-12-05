@@ -48,15 +48,21 @@ export function Tabs({ tabs }: { tabs: Tab[] }) {
   );
 }
 
-/** الطباعة: ما يُجهَّز ثم يوضع على الطاولة. */
+/**
+ * الطباعة: ما يُجهَّز ثم يوضع على الطاولة — **بترتيب الحاجة** (٢٠٢٦/١٢/٠٥).
+ *
+ * كانت أربعة أسماء متشابكة: «عدّة الطباعة» و«بطاقات الكاشير» تصنعان ستاندات
+ * وملصقات معاً، و«بطاقات الكاشير» اسمٌ يخلطه التاجر ببطاقة الولاء عند الكاشير.
+ * الآن كلّ تبويب فعلٌ واحد: جاهز بطابعك ⇐ صمّم بنفسك ⇐ الكود وحده ⇐ المنيو الورقي.
+ */
 export function PrintTabs() {
   return (
     <Tabs
       tabs={[
-        { to: "/dashboard/print", label: "المنيو المطبوع", icon: "doc" },
-        { to: "/dashboard/kit", label: "عدّة الطباعة", icon: "printer" },
-        { to: "/dashboard/cards", label: "بطاقات الكاشير", icon: "card" },
-        { to: "/dashboard/qr", label: "أكواد QR", icon: "qr" },
+        { to: "/dashboard/kit", label: "جاهز بطابعك", icon: "sparkle" },
+        { to: "/dashboard/cards", label: "صمّم بنفسك", icon: "palette" },
+        { to: "/dashboard/qr", label: "كود QR", icon: "qr" },
+        { to: "/dashboard/print", label: "المنيو الورقي", icon: "doc" },
       ]}
     />
   );

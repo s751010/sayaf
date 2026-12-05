@@ -24,11 +24,12 @@
  *    طويلة عادةً، فهذه الحالة الشائعة لا الطرفية.
  * 3. **الشعار عبر CORS**: أي فشل ⇒ تُرسم البطاقة بلا شعار. زرّ تنزيل لا يعمل
  *    أسوأ من بطاقة بلا شعار.
- * 4. **منطقة هدوء الكود**: `qrDataUrl` يولّد بهامش وحدتين والمواصفة تطلب أربعاً؛
+ * 4. **منطقة هدوء الكود**: الكود يُرسم بهامش وحدتين والمواصفة تطلب أربعاً؛
  *    الفرق يسدّه بياض اللوح تحته. فأي زخرفة أو علامة تُرسم **داخل** ذلك البياض
  *    تأكل منطقة الهدوء وتُفشل المسح — ولهذا علامات الأركان خارج اللوح لا داخله.
  */
-import { qrDataUrl, loadImage } from "./qr";
+import { loadImage } from "./qr";
+import { paintQrArt, qrMatrix, type QrArt } from "./qrArt";
 import { bestOnAccent, isHex, normalizeHex } from "./themes";
 import { patternImage, PATTERN_MM, type PatternId } from "./patterns";
 import { loadThemeFont } from "./fonts";
@@ -39,7 +40,8 @@ import type { MenuSkin } from "./themes";
 
 /* ── القياسات ──────────────────────────────────────────────────────── */
 
-export type CardSizeId = "counter" | "tent" | "card" | "sticker" | "a5" | "window" | "tent-a5";
+export type CardSizeId =
+  | "counter" | "tent" | "card" | "sticker" | "mini" | "round" | "a5" | "window" | "tent-a5";
 
 export interface CardSize {
   id: CardSizeId;
@@ -88,13 +90,15 @@ export const CARD_SIZES: CardSize[] = [
   size("tent", "ستاند مثلث (يُطوى)", [100, 210], "يُطوى من المنتصف فيقف على الطاولة بوجهين"),
   size("card", "كرت صغير", [85, 55], "بحجم كرت العمل — مع الفاتورة أو الطلب"),
   size("sticker", "ملصق مربّع", [80, 80], "يُلصق على الطاولة أو الواجهة"),
+  size("round", "ملصق دائري", [70, 70], "للباب والأكواب والأكياس — يُقصّ دائرةً"),
+  size("mini", "ملصق صغير", [50, 50], "على العلب والفواتير — ورقةٌ تحمل الكثير"),
   size("window", "ملصق واجهة", [150, 150], "كبير — على زجاج المدخل يُقرأ من الشارع"),
   size("a5", "بوستر A5", [148, 210], "على الجدار أو ستاند المدخل"),
 ];
 
 /**
  * قياساتٌ لعدّة الطباعة وحدها (`lib/printKit.ts`) — **خارج** `CARD_SIZES` عمداً:
- * الاستوديو يعرض تلك القائمة، والهبوط يعدّها («٦ قياسات» في `facts.ts`).
+ * الاستوديو يعرض تلك القائمة، والهبوط يعدّها (`CARD_SIZE_COUNT` في `facts.ts`).
  *
  * `tent-a5`: ورقة A5 تُطوى فتقف بوجهين أفقيين بقياس A6 (١٤٨×١٠٥مم) — والوجه
  * الأفقي يأخذ تخطيط الكرت (`paintRow`): الكود في جهة والاسم في الأخرى.
@@ -102,6 +106,11 @@ export const CARD_SIZES: CardSize[] = [
 export const KIT_SIZES: CardSize[] = [
   size("tent-a5", "ستاند طاولة A5", [148, 210], "ورقة A5 تُطوى فتقف بوجهين A6"),
 ];
+
+/** ملصقٌ دائري: يُرسم داخل دائرة، وما حولها شفّاف ليُقصّ على حافّته. */
+export function isRound(id: CardSizeId): boolean {
+  return id === "round";
+}
 
 /** قياسٌ يُطوى من منتصفه إلى وجهين متعاكسين. */
 export function isFolded(id: CardSizeId): boolean {
@@ -144,13 +153,13 @@ export const CARD_LAYOUTS: CardLayout[] = [
     id: "centered",
     name: "متمركز",
     desc: "الكود في القلب والاسم فوقه — الأوضح من بعيد",
-    allow: ["counter", "tent", "card", "sticker", "window", "a5"],
+    allow: ["counter", "tent", "card", "sticker", "mini", "round", "window", "a5"],
   },
   {
     id: "split",
     name: "مقسوم",
     desc: "كتلة ملوّنة أعلاها تحمل شعارك واسمك",
-    allow: ["counter", "tent", "sticker", "window", "a5"],
+    allow: ["counter", "tent", "sticker", "mini", "window", "a5"],
   },
   {
     id: "framed",
@@ -527,6 +536,8 @@ export interface CardInput {
    * أوسع (`KIT_PAD`) ليسكن الحافّةَ حزامٌ لا يمسّ نصّاً ولا كوداً.
    */
   kit?: boolean;
+  /** شكل وحدات الكود وعيونه (`lib/qrArt.ts`) — الافتراض مربّعات. */
+  qrArt?: QrArt;
 }
 
 /**
@@ -538,7 +549,7 @@ const KIT_PAD = 1.35;
 /**
  * حاشية لوح الكود البيضاء — نسبةٌ من ضلع الكود.
  *
- * ⚠️ `qrDataUrl` تولّد بهامش وحدتين والمواصفة (ISO/IEC 18004) تطلب أربعاً،
+ * ⚠️ الكود يُرسم بهامش وحدتين والمواصفة (ISO/IEC 18004) تطلب أربعاً،
  * والفرق على اللوح. و٥٪ لا تسدّه: كودٌ من ٢٩ وحدة (+٤ هامش) يعطي ٠٫٠٥×٣٣ ≈
  * ١٫٦٥ وحدة ⇐ هدوءٌ ٣٫٦٥ وحدة. والعدّة تَعِد بالمواصفة فتأخذ ٨٪: أصغر كود
  * (٢١ وحدة) ⇐ ٠٫٠٨×٢٥ = وحدتان بالضبط، وكلّ كودٍ أكبر يزيد. مقيسٌ بالبكسل
@@ -614,12 +625,22 @@ export async function renderCard(
   // أرضية تغطّي منطقة القصّ أيضاً: التدرّجات تُرسم لكل وجه داخل منطقة القصّ،
   // فلولا هذه لخرجت الحواف بيضاء وضاع الغرض من الـbleed.
   ctx.fillStyle = p.bg;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (isRound(input.size)) {
+    // الدائري: الأرضية دائرةٌ (تمتدّ في منطقة القصّ إن طُلبت) وما حولها شفّاف —
+    // ملفٌّ يُقصّ على حافّته بلا ركنٍ ملوّن يفضح انحراف المقصّ.
+    ctx.beginPath();
+    ctx.arc(canvas.width / 2, canvas.height / 2, W / 2 + bleed, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
 
   ctx.save();
   ctx.translate(bleed, bleed);
 
-  if (isFolded(input.size)) {
+  if (isRound(input.size)) {
+    await paintRound(ctx, W, p, input);
+  } else if (isFolded(input.size)) {
     /**
      * الستاند المثلث: الورقة تُطوى من المنتصف فتقف كـ`Λ`.
      *
@@ -657,6 +678,117 @@ export async function renderCard(
 
   ctx.restore();
   if (bleed) paintCropMarks(ctx, canvas.width, canvas.height, bleed, p);
+}
+
+/**
+ * الملصق الدائري — الاسم في القوس الأعلى، والكود في القلب، والطاولة أو الدعوة
+ * أسفله، وحلقتان على الحافّة.
+ *
+ * ⚠️ **العرض المتاح وترٌ لا ضلع**: سطرٌ قرب حافّة الدائرة أقصر من قطرها، فكلّ
+ * سطرٍ يُقاس بوتر الدائرة الداخلية (`safe`) عند أعلى نقطةٍ منه — وإلا خرجت
+ * أطراف الاسم من الحلقة أو قُصّت مع الدائرة. والكود لا يتنازل: النصّ يصغر.
+ */
+async function paintRound(
+  ctx: CanvasRenderingContext2D,
+  D: number,
+  p: Palette,
+  input: CardInput
+): Promise<void> {
+  const R = D / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(R, R, R, 0, Math.PI * 2);
+  ctx.clip();
+  if (p.frugal) {
+    ctx.fillStyle = p.bg;
+    ctx.fillRect(0, 0, D, D);
+  } else {
+    const grad = ctx.createRadialGradient(R, R * 0.8, R * 0.1, R, R, R);
+    grad.addColorStop(0, p.bg2);
+    grad.addColorStop(1, p.bg);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, D, D);
+  }
+  const tileMm = PATTERN_MM[p.pattern];
+  if (tileMm) {
+    const tile = Math.max(24, Math.round((mmToPx(tileMm) * D) / mmToPx(sizeOf(input.size).mm[0])));
+    await paintPattern(ctx, D, D, p.pattern, p.accent, p.patternOpacity, tile);
+  }
+  ctx.restore();
+
+  // حلقتان: عريضةٌ بلون التمييز، ورفيعةٌ خافتة داخلها.
+  ctx.save();
+  ctx.strokeStyle = p.frugal ? p.text : p.accent;
+  ctx.lineWidth = Math.max(2, D * 0.011);
+  ctx.beginPath();
+  ctx.arc(R, R, R - D * 0.03, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = p.muted;
+  ctx.lineWidth = Math.max(1, D * 0.003);
+  ctx.beginPath();
+  ctx.arc(R, R, R - D * 0.048, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  const safe = R - D * 0.06;
+  const chord = (y: number) => {
+    const dy = Math.abs(R - y);
+    return dy >= safe ? 0 : 2 * Math.sqrt(safe * safe - dy * dy);
+  };
+  const hasT = !!input.table;
+  const hasP = !!input.promo;
+  const q = Math.round(D * (hasT && hasP ? 0.38 : hasT || hasP ? 0.41 : 0.44));
+  const qPad = q * panelPad(input);
+  const panel = q + qPad * 2;
+  const gap = D * 0.022;
+  const tableH = hasT ? D * 0.062 : 0;
+  const promoS = hasP ? D * 0.038 : 0;
+  const headline = input.headline?.trim() || DEFAULT_HEADLINE;
+  const headS = !hasT && !hasP ? D * 0.04 : 0;
+  const bottomH =
+    tableH + (promoS ? (tableH ? gap * 0.5 : 0) + promoS * LINE : 0) + (headS ? headS * LINE : 0);
+
+  // الاسم: تمريرتان — الأولى تقدّر موضعه، والثانية تقيسه بوتر ذلك الموضع.
+  let name = fitLines(ctx, input.name, D * 0.5, D * 0.068, D * 0.036, p.displayWeight, p.display, 2);
+  let top = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    const nameH = name.size * LINE * name.lines.length;
+    const total = nameH + gap + panel + gap + bottomH;
+    top = R - total / 2;
+    name = fitLines(ctx, input.name, chord(top) * 0.94, D * 0.068, D * 0.036, p.displayWeight, p.display, 2);
+  }
+
+  let y = top;
+  ctx.textBaseline = "top";
+  ctx.fillStyle = p.text;
+  for (const line of name.lines) {
+    ctx.font = `${p.displayWeight} ${name.size}px ${p.display}`;
+    ctx.fillText(line, R, y);
+    y += name.size * LINE;
+  }
+  y += gap;
+
+  await paintQr(ctx, (D - q) / 2, y + qPad, q, p, input, false);
+  y += panel + gap;
+
+  if (tableH) {
+    paintTable(ctx, R, y, tableH, `طاولة ${input.table}`, p, p.font);
+    y += tableH;
+    ctx.textBaseline = "top";
+  }
+  if (promoS && input.promo) {
+    if (tableH) y += gap * 0.5;
+    ctx.fillStyle = p.accentInk;
+    fitText(ctx, input.promo, chord(y + promoS) * 0.92, promoS, promoS * 0.6, "700", p.font);
+    ctx.fillText(input.promo, R, y);
+    y += promoS * LINE;
+  }
+  if (headS) {
+    ctx.fillStyle = p.muted;
+    fitText(ctx, headline, chord(y + headS) * 0.92, headS, headS * 0.6, "500", p.font);
+    ctx.fillText(headline, R, y);
+  }
 }
 
 /**
@@ -813,7 +945,7 @@ async function paintLogo(
  * مربّع الكود على خلفية فاتحة + علامات أركان.
  *
  * ⚠️ العلامات **خارج اللوح** بفجوة: بياض اللوح هو ما يكمّل منطقة هدوء الكود
- * (`qrDataUrl` يولّد بهامش وحدتين والمواصفة تطلب أربعاً)، فأي حبر داخله يقضم
+ * (الكود يُرسم بهامش وحدتين والمواصفة تطلب أربعاً)، فأي حبر داخله يقضم
  * الهدوء ويُفشل المسح — والطباعة على ستاند تُقرأ من نصف متر في إضاءة مطعم،
  * وهناك لا مجال لتسامح القارئ.
  */
@@ -851,30 +983,25 @@ async function paintQr(
     ctx.stroke();
   }
 
-  try {
-    /**
-     * ⚠️ **بمقاس اللوح لا أكبر** (٢٠٢٦/١٠/٢٧): كان `Math.max(320, s)`، فأيّ لوحٍ
-     * دون ٣٢٠ بكسل يُرسم فوقه كودٌ أعرض منه يفيض خارج حافّته — في المعاينة
-     * المصغّرة للملصق، وفي ملفّ الطباعة نفسه حين يبلغ الكود حدّه الأدنى (٢٤مم =
-     * ٢٨٣ بكسل). والكود يُولَّد بالمقاس الذي يُرسم به، فيبقى ١:١ بلا إعادة عيّنات.
-     */
-    const px = Math.round(s);
-    const uri = await qrDataUrl(input.url, input.logo, px, { dark: p.qrDark, light: p.qrLight });
-    const img = await loadImage(uri);
-    /**
-     * إحداثيات صحيحة + بلا تنعيم.
-     *
-     * الرسم على إحداثي كسري يجعل المتصفح يعيد أخذ العينات فتُنعَّم حواف وحدات
-     * الكود، ووحدة رمادية الحافة عند 300DPI تطبع ضبابية. (كشفه فكّ الترميز
-     * البرمجي وهو أقسى من كاميرا جوال.)
-     */
-    const smooth = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, Math.round(x), Math.round(y), px, px);
-    ctx.imageSmoothingEnabled = smooth;
-  } catch {
-    /* لن يحدث عملياً: qrDataUrl تبتلع أخطاءها وتعيد الكود العادي. */
+  /**
+   * الكود يُرسم **مباشرةً** بمقاسه النهائي (`paintQrArt`) — لا صورةٌ تُولَّد ثم
+   * يُعاد أخذ عيّناتها. كان `qrDataUrl` ثم `drawImage`: المكتبة تقسم قسمةً كسرية
+   * فتخرج وحداتٌ أعرض ببكسل، والإحداثي الكسري يطمس الحوافّ (وقد فشل الفكّ مرّةً
+   * بسببه). هنا كلّ وحدة عددٌ صحيح من البكسلات، والحوافّ على حدود البكسل.
+   *
+   * وهامش الوحدتين داخل `s` كما كان (`margin: 2`) — `panelPad` محسوبٌ عليه،
+   * والمسبار (`e2e/qr-probe.ts`) يقيس الأربع على الجهات كلّها.
+   */
+  let logo: HTMLImageElement | null = null;
+  if (input.logo) {
+    try {
+      logo = await loadImage(input.logo, true);
+    } catch {
+      logo = null; // يُرسم بلا شعار — انظر رأس الملف.
+    }
   }
+  const m = qrMatrix(input.url, { logo: !!input.logo });
+  paintQrArt(ctx, x, y, s, m, { dark: p.qrDark, light: p.qrLight, art: input.qrArt, logo, margin: 2 });
   ctx.restore();
 }
 

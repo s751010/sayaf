@@ -28,6 +28,7 @@ import { hasMotif } from "@/lib/printMotifs";
 import { ALL_THEMES, getTheme } from "@/lib/themes";
 import { MENU_DOMAIN, menuUrl } from "@/lib/menuUrl";
 import { CARD_SIZES, KIT_SIZES, perSheet, sizeOf } from "@/lib/cards";
+import { CARD_SIZE_COUNT } from "@/lib/facts";
 
 describe("printGate — لا طباعة قبل النطاق النهائي", () => {
   it("اليوم مغلقة: `MENU_DOMAIN` فارغ ⇒ لا تنزيل ولا طباعة", () => {
@@ -159,9 +160,11 @@ describe("خطّ العرض بالوزن الذي يملكه", () => {
   });
 });
 
-describe("القطع الثلاث", () => {
-  it("ستاند الطاولة A5 يُطوى إلى وجهين A6 · ملصقات ٨٠مم ستّة في A4 · كاونتر ١٠٠×١٥٠", () => {
-    expect(KIT_PIECES.map((p) => p.id)).toEqual(["tent", "stickers", "counter"]);
+describe("القطع الأربع", () => {
+  it("ستاند الطاولة A5 يُطوى إلى وجهين A6 · ملصقات ٨٠مم ستّة في A4 · دائرية ٧٠مم ستّة · كاونتر ١٠٠×١٥٠", () => {
+    expect(KIT_PIECES.map((p) => p.id)).toEqual(["tent", "stickers", "round", "counter"]);
+    expect(sizeOf("round").mm).toEqual([70, 70]);
+    expect(sizeOf("round").perSheet).toBe(6);
     expect(sizeOf("tent-a5").mm).toEqual([148, 210]);
     expect(sizeOf("sticker").mm).toEqual([80, 80]);
     expect(sizeOf("sticker").perSheet).toBe(6);
@@ -171,9 +174,10 @@ describe("القطع الثلاث", () => {
     for (const p of KIT_PIECES) expect(sizeOf(p.size).id).toBe(p.size);
   });
 
-  it("قياس العدّة خارج قائمة الاستوديو — الهبوط يعدّ تلك («٦ قياسات»)", () => {
+  it("قياس العدّة خارج قائمة الاستوديو — و«من نحن» يعدّ تلك (`CARD_SIZE_COUNT`)", () => {
     expect(CARD_SIZES.map((s) => s.id)).not.toContain("tent-a5");
-    expect(CARD_SIZES).toHaveLength(6);
+    expect(CARD_SIZES).toHaveLength(CARD_SIZE_COUNT);
+    expect(sizeOf("mini").perSheet).toBe(15);
     expect(KIT_SIZES.map((s) => s.id)).toEqual(["tent-a5"]);
   });
 
@@ -190,6 +194,8 @@ describe("القطع الثلاث", () => {
     expect(html.match(/<img /g)).toHaveLength(6);
     expect(html).toContain("width:80mm;height:80mm");
     expect(html).not.toContain("<QR>");
+    expect(html).not.toContain("border-radius");
+    expect(sheetHtml("data:image/png;base64,AAAA", [70, 70], 6, "دائرية", true)).toContain("border-radius:50%");
   });
 
   it("اسم الملفّ يحمل المطعم والقطعة وحدود القصّ", () => {

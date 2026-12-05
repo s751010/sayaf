@@ -331,7 +331,7 @@ test("بطاقة قوقل ماب: تنسخ الرابط العام لا رابط
  * فالوعد «لا يطبع» يُقاس بما يحدث فعلاً (الدرس ٤٨): صفر تنزيل وصفر نافذة طباعة
  * حتى مع ضغطٍ قسري على الزرّين — لا بخاصية `disabled` وحدها.
  */
-test("عدّة الطباعة: ثلاث قطع تُعايَن، والتنزيل والطباعة مطفآن قبل النطاق", async ({ page }) => {
+test("جاهز بطابعك: أربع قطع تُعايَن، والتنزيل والطباعة مطفآن قبل النطاق", async ({ page }) => {
   const { crashes } = watch(page);
   await signedIn(page);
   await page.addInitScript(() => {
@@ -346,10 +346,10 @@ test("عدّة الطباعة: ثلاث قطع تُعايَن، والتنزيل
   page.on("download", (d) => downloads.push(d.suggestedFilename()));
   await page.goto("/dashboard/kit");
 
-  await expect(page.getByRole("heading", { name: "عدّة الطباعة" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "جاهز بطابعك" })).toBeVisible();
   const pieces = page.locator("[data-kit-piece]");
-  await expect(pieces).toHaveCount(3);
-  for (const id of ["tent", "stickers", "counter"]) {
+  await expect(pieces).toHaveCount(4);
+  for (const id of ["tent", "stickers", "round", "counter"]) {
     const piece = page.locator(`[data-kit-piece="${id}"]`);
     // المعاينة رُسمت فعلاً (لوحةٌ بأبعاد) — بالمحرّك نفسه الذي يُطبع به.
     await expect.poll(() => piece.locator("canvas").evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(100);
@@ -435,7 +435,7 @@ test("عدّة الطباعة: كود كلّ قطعة يطابق مصفوفته 
       const m = await load("/e2e/qr-probe.ts");
       const out: { key: string; mismatches: number; modules: number; quiet: number; contrast: number; moduleMm: number }[] = [];
       for (const theme of themes) {
-        for (const size of ["tent-a5", "sticker", "counter"] as const) {
+        for (const size of ["tent-a5", "sticker", "round", "counter"] as const) {
           const faces = await m.probe({
             size, layout: "centered", style: "brand", kit: true,
             name: "مطعم مشراق للمأكولات الشعبية", logo: null, emoji: "☕",
@@ -450,8 +450,8 @@ test("عدّة الطباعة: كود كلّ قطعة يطابق مصفوفته 
     },
     { themes, origin }
   );
-  // ١٢ طابعاً × (وجها الستاند + الملصق + الكاونتر).
-  expect(faces).toHaveLength(48);
+  // ١٢ طابعاً × (وجها الستاند + الملصق + الدائري + الكاونتر).
+  expect(faces).toHaveLength(60);
   for (const f of faces) {
     expect(f.modules, f.key).toBeGreaterThan(400); // يثبت أنه وجد كوداً
     expect(f.mismatches, f.key).toBe(0);
@@ -459,6 +459,45 @@ test("عدّة الطباعة: كود كلّ قطعة يطابق مصفوفته 
     expect(f.contrast, `${f.key} تباين الحبر`).toBeGreaterThanOrEqual(7);
     expect(f.moduleMm, `${f.key} مقاس الوحدة`).toBeGreaterThanOrEqual(0.8);
   }
+});
+
+/**
+ * أشكال الكود التسعة (`lib/qrArt.ts`) **تُقرأ على القطعة نفسها** — بقارئٍ حقيقي
+ * (`jsQR`) من الصورة كاملة كما ستُطبع: على كلّ قياسٍ غير مطويّ، بشعارٍ وبدونه،
+ * بنمطٍ ثابت وبطابع المنيو. (`tests/qr-art.test.ts` يفكّ الأشكال مجرّدة؛ هذا
+ * يفكّها بعد الزخرفة والحلقات والخطوط وحفر الشعار.)
+ */
+test("أشكال الكود التسعة تُقرأ على كلّ قطعة — بشعار وبدونه", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium", "رسمٌ بدقّة الطباعة — مرّةً واحدة تكفي");
+  test.setTimeout(240_000);
+  await page.goto("/about");
+  const origin = new URL(page.url()).origin;
+  const fails = await page.evaluate(async ({ origin }) => {
+    const load = new Function("p", "return import(p)") as (p: string) => Promise<typeof import("./qr-probe")>;
+    const m = await load("/e2e/qr-probe.ts");
+    const logo = m.sampleLogo();
+    const url = `${origin}/mishraq?table=12`;
+    const out: string[] = [];
+    let i = 0;
+    for (const dot of ["square", "rounded", "dots"] as const) {
+      for (const eye of ["square", "rounded", "circle"] as const) {
+        for (const size of ["sticker", "round", "mini", "counter", "card"] as const) {
+          // يتناوب الشعار والنمط كي تمرّ كلّ تركيبةٍ بالحالتين عبر القياسات.
+          const withLogo = i++ % 2 === 0;
+          const kit = size === "round" || size === "counter";
+          const got = await m.decodeCard({
+            size, layout: "centered", style: kit ? "brand" : "dark", kit,
+            name: "مطعم مشراق للمأكولات الشعبية", logo: withLogo ? logo : null, emoji: "☕",
+            themeId: kit ? "najdi" : null, brandHex: null, url, table: "12",
+            qrArt: { dot, eye },
+          });
+          if (got !== url) out.push(`${dot}/${eye}/${size}${withLogo ? "+logo" : ""} → ${got}`);
+        }
+      }
+    }
+    return out;
+  }, { origin });
+  expect(fails).toEqual([]);
 });
 
 test("«على منيوك»: المالك يجرّب طابعاً على أصنافه قبل تطبيقه — والزائر لا يغيّر شيئاً بالمعامل", async ({ page }) => {

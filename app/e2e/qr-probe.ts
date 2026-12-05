@@ -12,6 +12,7 @@
  * الجهات الأربع، وتباين الحبر الفعلي على الورق، ومقاس الوحدة بالمليمتر.
  */
 import QRCode from "qrcode";
+import jsQR from "jsqr";
 import { renderCard, sizeOf, type CardInput } from "../src/lib/cards";
 
 export interface QrFace {
@@ -171,4 +172,33 @@ export async function renderPng(input: CardInput, scale = 0.5): Promise<string> 
 /** هل حُمّلت خطوط الطابع فعلاً؟ (الدرس: اللقطة بخطٍّ احتياطيّ تكذب صامتة.) */
 export function fontsLoaded(families: string[]): Record<string, boolean> {
   return Object.fromEntries(families.map((f) => [f, document.fonts.check(`16px "${f}"`, "بسم")]));
+}
+
+/**
+ * يرسم القطعة ويفكّ كودها **بقارئٍ حقيقي** (`jsQR`) من الصورة كاملةً — للأشكال
+ * التي لا يصلح لها المسبار (العين الدائرية تقلب أركاناً عمداً، والقارئ يعرفها).
+ */
+export async function decodeCard(input: CardInput, scale = 1): Promise<string | null> {
+  const canvas = document.createElement("canvas");
+  await renderCard(canvas, input, scale);
+  const ctx = canvas.getContext("2d")!;
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  return jsQR(img.data, img.width, img.height)?.data ?? null;
+}
+
+/** شعارٌ مولَّد (`data:` PNG) — يمرّ بمسار الشعار كاملاً (الحفر والرسم) بلا شبكة. */
+export function sampleLogo(): string {
+  const c = document.createElement("canvas");
+  c.width = 240;
+  c.height = 160;
+  const x = c.getContext("2d")!;
+  x.fillStyle = "#b5432f";
+  x.beginPath();
+  x.roundRect(10, 10, 220, 140, 30);
+  x.fill();
+  x.fillStyle = "#ffd27a";
+  x.beginPath();
+  x.arc(120, 80, 48, 0, Math.PI * 2);
+  x.fill();
+  return c.toDataURL("image/png");
 }
