@@ -19,7 +19,7 @@
  * - **بطاقة الولاء** ⇐ صفحة «الولاء»: كانت **مكرّرة** هنا وهناك بحقول قد
  *   تتعارض، والتعليق في `Loyalty.tsx` يقول صراحةً إن التفعيل موطنه تلك الصفحة.
  */
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
   Button,
@@ -44,7 +44,7 @@ import { STARTER_TYPES } from "@/lib/starterMenus";
 import { cn, normalizeDigits, strOrNull } from "@/lib/utils";
 import { useDashboard, FeatureGate } from "./Dashboard";
 import type { Restaurant } from "@/lib/types";
-import { Icon } from "@/lib/icons";
+import { Icon, type IconName } from "@/lib/icons";
 import { menuUrl, slugError, urlAffixes } from "@/lib/menuUrl";
 import { isVatNumber } from "@/lib/legal";
 
@@ -72,6 +72,13 @@ type SocialKey = (typeof SOCIALS)[number]["key"];
  * و«مرّة واحدة» تحرسها القاعدة لا هذه الصفحة: تريجر يمنع الثانية، وآخر يمنع
  * PATCH المباشر على العمود.
  */
+type SettingsTab = "restaurant" | "orders" | "advanced";
+const SETTINGS_TABS: { id: SettingsTab; label: string; short?: string; icon: IconName }[] = [
+  { id: "restaurant", label: "مطعمي", icon: "store" },
+  { id: "orders", label: "الطلبات والدفع", short: "الطلبات", icon: "bag" },
+  { id: "advanced", label: "متقدّم", icon: "plug" },
+];
+
 function SlugChanger({
   restaurant,
   onChanged,
@@ -180,6 +187,25 @@ function SlugChanger({
 }
 
 export default function Settings() {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("tab");
+  const tab: SettingsTab = SETTINGS_TABS.some((t) => t.id === asked) ? (asked as SettingsTab) : "restaurant";
+  const setTab = (t: SettingsTab) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (t === "restaurant") n.delete("tab");
+        else n.set("tab", t);
+        return n;
+      },
+      { replace: true }
+    );
+  const panel = (id: SettingsTab) => ({
+    role: "tabpanel" as const,
+    id: `set-panel-${id}`,
+    "aria-labelledby": `set-tab-${id}`,
+    hidden: tab !== id,
+  });
   const { user, restaurant, setRestaurant } = useDashboard();
   const toast = useToast();
   const [error, setError] = useState("");
@@ -301,7 +327,42 @@ export default function Settings() {
         </div>
       )}
 
-      <div className="mt-6 flex flex-col gap-5">
+      {/*
+        ثلاثة تبويبات (قرار المالك ٢٠٢٦/١٢/٠٦): تسعة أقسامٍ مطويّة تحت بعض صارت
+        «مطعمي» · «الطلبات والدفع» · «متقدّم». اللوحات **تُخفى ولا تُزال** (`hidden`):
+        ما كُتب ولم يُحفظ في تبويبٍ يبقى حين تعود إليه، وبطاقات الدفع وAPI تحمل
+        حالتها في داخلها. والتبويب في الرابط (`?tab=`) فيُشارَك ويبقى بعد التحديث.
+      */}
+      <div role="tablist" aria-label="أقسام الإعدادات" className="mt-6 grid grid-cols-3 gap-1 rounded-xl border border-line bg-panel p-1 sm:inline-grid">
+        {SETTINGS_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`set-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`set-panel-${t.id}`}
+            onClick={() => setTab(t.id)}
+            className={cn(
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-bold transition-colors sm:px-4 sm:text-sm",
+              tab === t.id ? "bg-gold text-on-gold" : "text-dim hover:text-ink"
+            )}
+          >
+            <Icon name={t.icon} size={15} className="hidden min-[360px]:block" />
+            {/* «الطلبات والدفع» يُطوى سطرين في ثلث ٣٩٠px — فالاسم القصير على الجوال. */}
+            {t.short ? (
+              <>
+                <span className="sm:hidden">{t.short}</span>
+                <span className="hidden sm:inline">{t.label}</span>
+              </>
+            ) : (
+              t.label
+            )}
+          </button>
+        ))}
+      </div>
+
+      <div {...panel("restaurant")} className="mt-6 flex flex-col gap-5">
         <CollapsibleCard
           title="🏷️ معلومات مطعمك"
           subtitle="الاسم والنوع وساعات العمل والتواصل"
@@ -472,6 +533,9 @@ export default function Settings() {
           />
         </CollapsibleCard>
 
+      </div>
+
+      <div {...panel("orders")} className="mt-6 flex flex-col gap-5">
         {/* استقبال الطلبات — قسم مستقلّ لا شريحة داخل «روابطك»: هذا قرار
             تشغيلي يفتح سلّة في منيو الزبون، لا مجرّد رقم للتواصل. */}
         <CollapsibleCard
@@ -649,6 +713,31 @@ export default function Settings() {
           />
         </CollapsibleCard>
 
+      {/*
+        الدفع الإلكتروني — بطاقة مستقلّة: تحفظ جدولين بضغطتها الخاصة.
+
+        ⚠️ وهي **ميزة مدفوعة**، والحارس الحقيقي في `paylink-order-create`
+        (ترفض بـ٤٠٢ بلا اشتراك نشط، قبل أن تلمس `secret_key`). هذا الجدار
+        يشرح للتاجر لماذا لا يراها بدل أن يربط بوّابته ثم يكتشف أن زبونه
+        لا يستطيع الدفع.
+      */}
+      <div id="payment-gateway" className="scroll-mt-24">
+        <FeatureGate
+          feature="onlinePayment"
+          title="الدفع الإلكتروني يُفتح بالاشتراك"
+          desc="زبونك يدفع داخل المنيو والمال يصل حسابك أنت بلا عمولة منّا. وطلبات واتساب تبقى مجانية دائماً."
+        >
+          <PaymentSettingsCard
+            restaurant={restaurant}
+            userId={user.id}
+            onToggled={(on) => setRestaurant({ ...restaurant, online_payment_enabled: on })}
+          />
+        </FeatureGate>
+      </div>
+
+      </div>
+
+      <div {...panel("advanced")} className="mt-6 flex flex-col gap-5">
         {/* بكسلات التتبّع — اختيارية ومطفأة تماماً بلا معرّف (§15). */}
         <CollapsibleCard
           title="📊 متقدّم · التتبّع والإعلانات"
@@ -701,41 +790,14 @@ export default function Settings() {
             })}
           />
         </CollapsibleCard>
-      </div>
-
-      {/*
-        الدفع الإلكتروني — بطاقة مستقلّة: تحفظ جدولين بضغطتها الخاصة.
-
-        ⚠️ وهي **ميزة مدفوعة**، والحارس الحقيقي في `paylink-order-create`
-        (ترفض بـ٤٠٢ بلا اشتراك نشط، قبل أن تلمس `secret_key`). هذا الجدار
-        يشرح للتاجر لماذا لا يراها بدل أن يربط بوّابته ثم يكتشف أن زبونه
-        لا يستطيع الدفع.
-      */}
-      <div id="payment-gateway" className="mt-5 scroll-mt-24">
-        <FeatureGate
-          feature="onlinePayment"
-          title="الدفع الإلكتروني يُفتح بالاشتراك"
-          desc="زبونك يدفع داخل المنيو والمال يصل حسابك أنت بلا عمولة منّا. وطلبات واتساب تبقى مجانية دائماً."
-        >
-          <PaymentSettingsCard
-            restaurant={restaurant}
-            userId={user.id}
-            onToggled={(on) => setRestaurant({ ...restaurant, online_payment_enabled: on })}
-          />
-        </FeatureGate>
-      </div>
-
-      {/* واجهة API — تظهر لمن فتح له المؤسس البوّابة فقط (§14). */}
-      {restaurant.api_enabled && (
-        <>
-          <div className="mt-5">
+        {/* واجهة API — تظهر لمن فتح له المؤسس البوّابة فقط (§14). */}
+        {restaurant.api_enabled && (
+          <>
             <ApiKeysCard restaurant={restaurant} userId={user.id} />
-          </div>
-          <div className="mt-5">
             <WebhooksCard restaurant={restaurant} userId={user.id} />
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
 
       <div className="mt-5">
         <SupportBox userId={user.id} email={user.email ?? null} restaurantName={restaurant.name} />
