@@ -269,6 +269,9 @@ export default function Landing() {
     // شريطٌ رفيع عند ٥٥٪ من الشاشة: المحطّة التي يعبرها هي النشطة.
     const io = new IntersectionObserver(
       (entries) => {
+        // الحاسوب وحده: على الجوّال المحطّات رفٌّ أفقيّ وكلّها في الشريط نفسه
+        // رأسياً — فالنشطة هناك من موضع السحب (`onRail`) لا من هذا المراقب.
+        if (!window.matchMedia("(min-width: 1024px)").matches) return;
         for (const e of entries) {
           if (e.isIntersecting) setStation(Number((e.target as HTMLElement).dataset.step ?? 0));
         }
@@ -278,6 +281,25 @@ export default function Landing() {
     root.querySelectorAll("[data-step]").forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
+
+  /**
+   * رفّ القصّة على الجوّال (٢٠٢٦/١٢/٠٦، قرار المالك «اختصار»): أربع محطّاتٍ بشاشاتها
+   * تحت بعض كانت ٣١٦٨px — أربع شاشات من سبع عشرة. صارت رفّاً يُسحب بشاشةٍ واحدة،
+   * والنقاط تحته تنقل وتقول أين أنت. `scrollLeft` سالبٌ في RTL، فالقيمة المطلقة.
+   */
+  const railRef = useRef<HTMLOListElement>(null);
+  const onRail = () => {
+    const el = railRef.current;
+    const first = el?.firstElementChild as HTMLElement | null;
+    if (!el || !first || window.matchMedia("(min-width: 1024px)").matches) return;
+    const i = Math.round(Math.abs(el.scrollLeft) / (first.offsetWidth + 16));
+    setStation(Math.max(0, Math.min(OUTCOMES.length - 1, i)));
+  };
+  const goStation = (i: number) => {
+    const li = railRef.current?.children[i] as HTMLElement | undefined;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    li?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest", inline: "center" });
+  };
 
   const storyScreen = (at: number, play: boolean) =>
     storyNear ? (
@@ -512,11 +534,20 @@ export default function Landing() {
               <StoryShell>{storyScreen(station, true)}</StoryShell>
             </div>
 
-            <ol className="relative z-10 flex flex-col gap-14 pb-16 lg:col-start-1 lg:row-start-1 lg:gap-0 lg:pb-[18vh] lg:pt-[8vh]">
+            <ol
+              ref={railRef}
+              onScroll={onRail}
+              aria-label="أربع محطّات — اسحب للتالية"
+              className="relative z-10 -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:col-start-1 lg:row-start-1 lg:mx-0 lg:snap-none lg:flex-col lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-[18vh] lg:pt-[8vh]"
+            >
               {OUTCOMES.map((o, i) => (
-                <li key={o.title} data-step={i} className="lg:flex lg:min-h-[74vh] lg:items-center">
+                <li
+                  key={o.title}
+                  data-step={i}
+                  className="flex w-[86%] max-w-[340px] shrink-0 snap-center flex-col lg:w-auto lg:max-w-none lg:min-h-[74vh] lg:flex-row lg:items-center"
+                >
                   <div
-                    className="story-step rounded-[18px] border border-line bg-panel p-4 shadow-[0_24px_48px_-30px_rgba(0,0,0,.45)] sm:p-6 lg:w-full"
+                    className="story-step flex-1 rounded-[18px] border border-line bg-panel p-4 shadow-[0_24px_48px_-30px_rgba(0,0,0,.45)] sm:p-6 lg:w-full lg:flex-none"
                     data-on={station === i || undefined}
                   >
                     <span className="flex items-center gap-3">
@@ -528,23 +559,38 @@ export default function Landing() {
                     <h3 className="mt-3 text-lg font-bold text-ink sm:mt-4 sm:text-2xl">{o.title}</h3>
                     <p className="mt-1.5 text-[15px] leading-relaxed text-dim sm:mt-2 sm:text-base">{o.desc}</p>
                     {i === OUTCOMES.length - 1 && (
-                      <a href="#calories" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-gold hover:underline">
+                      <a href="#calories" className="mt-3 hidden min-h-11 items-center gap-1 text-sm font-bold text-gold hover:underline lg:inline-flex">
                         جرّب الحاسبة بنفسك ↓
                       </a>
                     )}
                   </div>
-                  <div className="mt-5 lg:hidden">
-                    <StoryShell short={i === 2 ? "low" : "tall"}>{storyScreen(i, station === i)}</StoryShell>
+                  <div className="mt-4 lg:hidden">
+                    <StoryShell short="tall">{storyScreen(i, station === i)}</StoryShell>
                   </div>
                 </li>
               ))}
             </ol>
+            {/* نقاط الرفّ — تقول أين أنت وتنقل؛ والحاسوب يمرّ بالتمرير فلا يحتاجها. */}
+            <div className="flex justify-center gap-1 pb-14 lg:hidden">
+              {OUTCOMES.map((o, i) => (
+                <button
+                  key={o.title}
+                  type="button"
+                  onClick={() => goStation(i)}
+                  aria-label={`المحطّة ${i + 1}: ${o.title}`}
+                  aria-current={station === i ? "step" : undefined}
+                  className="flex h-11 w-9 items-center justify-center"
+                >
+                  <span className={cn("block h-2 rounded-full transition-all", station === i ? "w-6 bg-gold" : "w-2 bg-ink/20")} />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* ٣. الحاسبة — الإلزام النظامي محلولاً، بلا تسجيل. تكمل محطّة القصّة الأخيرة. */}
-      <section id="calories" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-20">
+      <section id="calories" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-14 sm:py-20">
         <SectionHead
           title={
             <>
@@ -566,17 +612,18 @@ export default function Landing() {
 
       {/* ٤. قبل وبعد — منيو PDF ومنيو كلاود منيو في الجهاز نفسه. */}
       <section className="border-y border-line bg-panel/60">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
           <div className="text-center lg:text-start">
             <span aria-hidden="true" className="mx-auto mb-4 block h-1.5 w-12 bg-[linear-gradient(to_left,var(--c-rule)_70%,var(--c-sadu)_70%)] lg:mx-0" />
             <h2 className="font-display text-3xl font-bold leading-[1.3] text-ink sm:text-4xl">
               منيوك اليوم ملفّ PDF؟ <span className="text-gold-grad">اسحب وشوف الفرق.</span>
             </h2>
-            <p className="mx-auto mt-3 max-w-[46ch] text-lg leading-relaxed text-dim lg:mx-0">
+            {/* الفقرة والقائمة للحاسوب: على الجوّال المنزلق نفسه يقول الفرق (الاختصار ٢٠٢٦/١٢/٠٦). */}
+            <p className="mx-auto mt-3 hidden max-w-[46ch] text-lg leading-relaxed text-dim lg:mx-0 lg:block">
               صفحة A4 في شاشة جوال: يكبّر الزبون ويسحب ويضيع بين الأسطر. ومنيو كلاود منيو مصمّم للجوال من أوّله —
               أصنافٌ تُقرأ، وصورٌ، وسعرٌ واضح، وزرّ طلب.
             </p>
-            <ul className="mx-auto mt-6 grid max-w-md gap-2 text-start text-[15px] text-ink lg:mx-0">
+            <ul className="mx-auto mt-6 hidden max-w-md gap-2 text-start text-[15px] text-ink lg:mx-0 lg:grid">
               {["خطٌّ يُقرأ بلا تكبير", "تعديل السعر يظهر في لحظته — بلا إعادة طباعة", "طلبٌ ودفع من الصفحة نفسها"].map((t) => (
                 <li key={t} className="flex items-center gap-2">
                   <Icon name="check" size={16} className="shrink-0 text-good" /> {t}
@@ -597,7 +644,7 @@ export default function Landing() {
       </section>
 
       {/* ٥. الطوابع — رفٌّ لنوع الزائر، و«شوف الكلّ». */}
-      <section className="mx-auto w-full max-w-6xl px-5 py-20">
+      <section className="mx-auto w-full max-w-6xl px-5 py-14 sm:py-20">
         <SectionHead
           title={`${THEMES_LABEL} — اختر ما يشبه مكانك`}
           sub="كلٌّ منها تصميمٌ كامل يلبس شعارك ولون علامتك. اسحب الرفّ، وقف على أيّها ليتحرّك، واضغطه لتراه على منيوك أعلاه."
@@ -630,30 +677,9 @@ export default function Landing() {
         </p>
       </section>
 
-      {/* ٦. وفوقها — المزايا. */}
-      <section id="features" className="scroll-mt-20 border-y border-line bg-panel/60">
-        <div className="mx-auto max-w-6xl px-5 py-20">
-          <SectionHead title="وفوقها كل ما يحتاجه مطعمك" />
-          <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((f, i) => (
-              <Reveal key={f.title} delay={(i % 3) * 70}>
-                <div className="flex items-start gap-4">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-line bg-panel text-ink">
-                    <Icon name={f.icon} size={20} />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-ink">{f.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-dim">{f.desc}</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ٧. السعر — يلي المزايا ويسبق الأسئلة (`landing-cta.test.ts`). */}
-      <section id="pricing" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-20">
+      {/* ٦. السعر — قبل المزايا والأسئلة (قرار المالك ٢٠٢٦/١٢/٠٦، `landing-cta.test.ts`):
+          «كم عليّ؟» سؤال التاجر الأوّل، والمزايا بعده تُقرأ «وفوقها». */}
+      <section id="pricing" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-14 sm:py-20">
         <SectionHead title="سعرٌ واحد، كل شيء داخله" sub="بدون رسوم خفية — ألغِ في أي وقت." />
         <div className="mb-8 flex justify-center">
           <div className="inline-flex rounded-[12px] border border-line bg-panel p-1">
@@ -684,8 +710,30 @@ export default function Landing() {
         <PricingCards cycle={cycle} selectLabel={CTA_PRIMARY} />
       </section>
 
+      {/* ٧. وفوقها — المزايا. */}
+      <section id="features" className="scroll-mt-20 border-y border-line bg-panel/60">
+        <div className="mx-auto max-w-6xl px-5 py-14 sm:py-20">
+          <SectionHead title="وفوقها كل ما يحتاجه مطعمك" />
+          <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((f, i) => (
+              <Reveal key={f.title} delay={(i % 3) * 70}>
+                <div className="flex items-start gap-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border border-line bg-panel text-ink">
+                    <Icon name={f.icon} size={20} />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-ink">{f.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-dim">{f.desc}</p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ٨. الأسئلة الشائعة */}
-      <section className="mx-auto w-full max-w-3xl px-5 pb-20">
+      <section className="mx-auto w-full max-w-3xl px-5 pb-14 sm:pb-20">
         <SectionHead title="الأسئلة الشائعة" />
         <div className="flex flex-col gap-3">
           {FAQS.map((f, i) => (
@@ -711,7 +759,7 @@ export default function Landing() {
 
       {/* ٩. الدعوة الأخيرة — شريطٌ بالحبر: الخطوات الثلاث، ثم الزرّ. */}
       <section className="bg-ink text-page">
-        <div className="mx-auto max-w-4xl px-5 py-20 text-center">
+        <div className="mx-auto max-w-4xl px-5 py-14 sm:py-20 text-center">
           <Reveal>
             <div className="sadu-band mx-auto mb-7 w-32 opacity-90" aria-hidden="true" />
             <h2 className="font-display text-3xl font-bold leading-[1.3] sm:text-4xl">منيوك باسمك — جاهز اليوم</h2>
