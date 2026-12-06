@@ -291,7 +291,8 @@ export function Footer() {
         </div>
         <div>
           <p className="mb-3 font-display font-extrabold text-ink">روابط</p>
-          <ul className="flex flex-col gap-2 text-sm text-dim">
+          {/* عمودان على الجوال (٢٠٢٦/١٢/٠٦): ثمانية روابط بعمودٍ واحد كانت شاشةً ونصفاً من الذيل. */}
+          <ul className="grid grid-cols-2 gap-x-4 text-sm text-dim sm:flex sm:flex-col sm:gap-2">
             <li><Link to="/about" className="inline-flex min-h-11 items-center hover:text-gold">من نحن</Link></li>
             <li><Link to="/demo" className="inline-flex min-h-11 items-center hover:text-gold">منيو تجريبي</Link></li>
             <li><Link to="/tools/calorie-calculator" className="inline-flex min-h-11 items-center hover:text-gold">حاسبة السعرات مجاناً</Link></li>
@@ -304,7 +305,7 @@ export function Footer() {
           {/* صفحات الشرائح — أسماءٌ بلا محتوى (`segmentLinks.ts`) كي لا يسحب
               الذيل محتواها إلى الحزمة الرئيسية. */}
           <p className="mb-2 mt-5 text-xs font-bold text-faint">حسب نشاطك</p>
-          <ul className="flex flex-col text-sm text-dim">
+          <ul className="grid grid-cols-2 gap-x-4 text-sm text-dim sm:flex sm:flex-col">
             {SEGMENT_LINKS.map((l) => (
               <li key={l.slug}>
                 <Link to={segmentPath(l.slug)} className="inline-flex min-h-11 items-center hover:text-gold">
