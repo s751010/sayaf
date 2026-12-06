@@ -7,14 +7,13 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, Button, Card, EmptyState, Skeleton } from "@/components/ui";
+import { Button, Card, EmptyState, Skeleton } from "@/components/ui";
 import { PreviewMenuButton } from "@/components/site";
 import { ShareMenu } from "@/components/ShareMenu";
 import { NextStepCard } from "@/components/NextStepCard";
 import { getMyAnalytics, getMyDishes, getOrdersToday, type OrdersToday } from "@/lib/data";
 import { buildNextStep } from "@/lib/nextStep";
 import { buildWeeklyReport } from "@/lib/weeklyReport";
-import { planLabel } from "@/lib/entitlements";
 import { cn, formatPrice } from "@/lib/utils";
 import type { AnalyticsRow, Dish } from "@/lib/types";
 import { useDashboard } from "./Dashboard";
@@ -34,7 +33,7 @@ import { getJSON, setJSON } from "@/lib/storage";
 import { checklistTodo, ofTotal, sfdaChecklist } from "@/lib/sfdaChecklist";
 
 export default function Overview() {
-  const { user, restaurant, menus, ent } = useDashboard();
+  const { user, restaurant, menus } = useDashboard();
   const [dishes, setDishes] = useState<Dish[] | null>(null);
   const [rows, setRows] = useState<AnalyticsRow[] | null>(null);
   const [today, setToday] = useState<OrdersToday | null>(null);
@@ -121,13 +120,8 @@ export default function Overview() {
           </h1>
           <p className="mt-1 text-sm text-dim">هذه نبضة مطعمك اليوم.</p>
         </div>
-        <Badge
-          variant={
-            ent.loading || !ent.active ? "neutral" : ent.trialDaysLeft === 1 ? "red" : "gold"
-          }
-        >
-          {planLabel(ent)}
-        </Badge>
+        {/* لا شارة باقة هنا (٢٠٢٦/١٢/٠٦): الترويسة (جوال) والشريط الجانبي
+            (حاسوب) يحملانها في كل صفحة — وكانت تُرى مرّتين في الشاشة الأولى. */}
       </div>
 
       {/* رابط المنيو ومشاركته — «نسخ» وحده كان يترك التاجر يبحث عن واتساب بنفسه. */}

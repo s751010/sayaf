@@ -22,7 +22,6 @@ import {
   Textarea,
   useToast,
 } from "@/components/ui";
-import { PreviewMenuButton } from "@/components/site";
 import { DishImport } from "@/components/DishImport";
 import { BulkImages } from "@/components/BulkImages";
 import { PhotoRun } from "@/components/PhotoRun";
@@ -662,18 +661,22 @@ export default function Dishes() {
             نفس الأفعال، فكان التاجر يرى «استيراد» و«طبق جديد» مرّتين — أربعة
             أزرار لفعلين على شاشة جوال ضيقة. */}
         {(dishes?.length ?? 0) > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <PreviewMenuButton slug={restaurant.slug} />
-            <Button variant="outline" onClick={() => setImporting(true)}>
-              ⬆️ استيراد أصناف
-            </Button>
-            <Button variant="outline" onClick={() => setBulkImages(true)}>
-              📷 صور دفعة واحدة
-            </Button>
-            <Button variant="outline" onClick={() => setManagingCats(true)}>
-              🗂️ التصنيفات
-            </Button>
-            <Button onClick={openNew}>＋ طبق جديد</Button>
+          // الفعل الأوّل أوّلاً (٢٠٢٦/١٢/٠٦): كان «طبق جديد» آخر خمسة أزرار
+          // فيسقط وحده إلى سطرٍ ثالث على الجوال. و«معاينة المنيو» خرج من هنا:
+          // الترويسة (جوال) والشريط الجانبي (حاسوب) يحملانه في كل صفحة.
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <Button onClick={openNew} className="w-full sm:order-last sm:w-auto">＋ طبق جديد</Button>
+            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+              <Button variant="outline" className="gap-1.5 whitespace-nowrap px-2 text-[13px]" onClick={() => setImporting(true)}>
+                <Icon name="upload" size={15} /> استيراد
+              </Button>
+              <Button variant="outline" className="gap-1.5 whitespace-nowrap px-2 text-[13px]" onClick={() => setBulkImages(true)}>
+                <Icon name="image" size={15} /> صور دفعة
+              </Button>
+              <Button variant="outline" className="gap-1.5 whitespace-nowrap px-2 text-[13px]" onClick={() => setManagingCats(true)}>
+                <Icon name="tag" size={15} /> التصنيفات
+              </Button>
+            </div>
           </div>
         )}
       </div>
