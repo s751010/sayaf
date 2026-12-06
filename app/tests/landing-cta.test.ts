@@ -119,7 +119,8 @@ describe("الأقسام المحذوفة لا تعود بلا قرار", () => 
     const faq = code.indexOf("الأسئلة الشائعة");
     const features = code.indexOf('id="features"');
     expect(pricing).toBeGreaterThan(-1);
-    expect(pricing, "السعر يجب أن يلي المزايا").toBeGreaterThan(features);
+    // قرار المالك ٢٠٢٦/١٢/٠٦ («اختصار» الهبوط): السعر **قبل** المزايا — كان يليها.
+    expect(pricing, "السعر يجب أن يسبق المزايا").toBeLessThan(features);
     expect(pricing, "السعر يجب أن يسبق الأسئلة").toBeLessThan(faq);
   });
 });
