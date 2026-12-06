@@ -683,6 +683,12 @@ function MobileNav({ nav, pathname, billingLabel }: { nav: NavItem[]; pathname: 
                 </NavLink>
               ))}
             </div>
+            {/* الوضع الليلي هنا أيضاً (قرار المالك «بكل مكان»): «المزيد» يُفتح من كل صفحة،
+                وأسفل الصفحة يبقى له موضعه. */}
+            <div className="mt-2 flex min-h-12 items-center justify-between rounded-xl border border-line ps-3 pe-0.5">
+              <span className="text-sm font-bold text-ink">الوضع الليلي</span>
+              <ThemeToggle className="border-0" />
+            </div>
             <p className="mt-3 text-center text-[11px] text-faint">{billingLabel}</p>
           </div>
         </div>

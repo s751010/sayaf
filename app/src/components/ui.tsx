@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ButtonHTMLAttributes,
   type HTMLAttributes,
   type ImgHTMLAttributes,
@@ -568,13 +569,22 @@ export function applyStoredTheme() {
   if (getItem(K.THEME) === "dark") document.documentElement.dataset.theme = "dark";
 }
 
+/**
+ * الوضع من الصفحة نفسها لا من حالةٍ محلّية: صار للمفتاح موضعان في اللوحة على
+ * الجوال (أسفل الصفحة و«المزيد» — قرار المالك ٢٠٢٦/١٢/٠٦ «بكل مكان»)، وحالةٌ
+ * في كلٍّ منهما كانت تترك الآخر بأيقونةٍ قديمة.
+ */
+function subscribeTheme(cb: () => void) {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+}
+const isDarkNow = () => document.documentElement.dataset.theme === "dark";
+
 export function ThemeToggle({ className }: { className?: string }) {
-  const [dark, setDark] = useState(
-    () => document.documentElement.dataset.theme === "dark"
-  );
+  const dark = useSyncExternalStore(subscribeTheme, isDarkNow, () => false);
   const toggle = () => {
     const next = !dark;
-    setDark(next);
     if (next) document.documentElement.dataset.theme = "dark";
     else delete document.documentElement.dataset.theme;
     setItem(K.THEME, next ? "dark" : "light");
